@@ -1,0 +1,15 @@
+@let total = totalGasto();
+@let lancamentos = totalLancamentos();
+<section class="costs-summary" aria-labelledby="summary-title">
+  <h2 id="summary-title" class="costs-summary__title">Resumo</h2>
+  <div class="costs-summary__cards">
+    <div class="summary-card summary-card--primary">
+      <span class="summary-card__label">Total gasto</span>
+      <span class="summary-card__value">{{ total | brlCurrency }}</span>
+    </div>
+    <div class="summary-card summary-card--secondary">
+      <span class="summary-card__label">Lançamentos</span>
+      <span class="summary-card__value">{{ lancamentos }}</span>
+    </div>
+  </div>
+</section>

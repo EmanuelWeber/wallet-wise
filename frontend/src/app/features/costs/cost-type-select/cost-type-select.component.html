@@ -1,0 +1,75 @@
+@let typesList = types();
+@let open = isOpen();
+@let adding = showAddForm();
+@let newName = newCategoryName();
+
+<div class="cost-type-select">
+  <label for="cost-type-trigger" class="cost-type-select__label">{{ label() }}</label>
+  <div class="cost-type-select__wrapper">
+    <button
+      id="cost-type-trigger"
+      type="button"
+      class="cost-type-select__trigger"
+      [class.cost-type-select__trigger--open]="open"
+      (click)="toggleOpen()"
+      [attr.aria-expanded]="open"
+      aria-haspopup="listbox"
+      [attr.aria-label]="selectedLabel()"
+    >
+      <span class="cost-type-select__trigger-text">{{ selectedLabel() }}</span>
+      <lucide-icon name="chevron-down" size="18" class="cost-type-select__chevron" />
+    </button>
+
+    @if (open) {
+      <div class="cost-type-select__dropdown" role="listbox">
+        <button
+          type="button"
+          class="cost-type-select__option"
+          [class.cost-type-select__option--selected]="modelValue() === null"
+          role="option"
+          (click)="select(null)"
+        >
+          <span class="cost-type-select__option-placeholder">Selecione a categoria</span>
+        </button>
+
+        @for (type of typesList; track type.id) {
+          <button
+            type="button"
+            class="cost-type-select__option"
+            [class.cost-type-select__option--selected]="modelValue() === type.id"
+            role="option"
+            (click)="select(type.id)"
+          >
+            <lucide-icon [name]="getIconSlug(type)" size="18" class="cost-type-select__option-icon" />
+            <span class="cost-type-select__option-label">{{ type.nome }}</span>
+          </button>
+        }
+
+        @if (!adding) {
+          <button
+            type="button"
+            class="cost-type-select__option cost-type-select__option--add"
+            (click)="openAddForm()"
+          >
+            <lucide-icon name="plus" size="18" class="cost-type-select__option-icon" />
+            <span>Adicionar categoria…</span>
+          </button>
+        } @else {
+          <div class="cost-type-select__add-form">
+            <input
+              type="text"
+              class="cost-type-select__add-input"
+              [ngModel]="newName"
+              (ngModelChange)="newCategoryName.set($event)"
+              placeholder="Nome da categoria"
+              (keydown.enter)="addCategory()"
+            />
+            <button type="button" class="cost-type-select__add-btn" (click)="addCategory()">
+              Adicionar
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

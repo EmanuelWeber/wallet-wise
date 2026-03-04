@@ -1,0 +1,88 @@
+@let typesList = types();
+@let editingId = editingId();
+@let error = errorMessage();
+
+<div class="categories-page">
+  <header class="categories-page__header">
+    <h1 class="categories-page__title">Categorias</h1>
+    <p class="categories-page__subtitle">Cadastre e edite categorias para classificar seus custos</p>
+  </header>
+
+  <section class="categories-form" aria-labelledby="add-category-title">
+    <h2 id="add-category-title" class="categories-form__title">Nova categoria</h2>
+    <form (ngSubmit)="addCategory()" class="categories-form__form">
+      <input
+        type="text"
+        class="categories-form__input"
+        [ngModel]="newNome()"
+        (ngModelChange)="newNome.set($event)"
+        name="newNome"
+        placeholder="Ex: Alimentação"
+      />
+      <button type="submit" class="categories-form__submit">Adicionar</button>
+    </form>
+  </section>
+
+  @if (error) {
+    <div class="categories-page__error" role="alert">{{ error }}</div>
+  }
+
+  <section class="categories-list" aria-labelledby="list-title">
+    <h2 id="list-title" class="categories-list__title">Categorias cadastradas</h2>
+    @if (typesList.length === 0) {
+      <p class="categories-list__empty">Nenhuma categoria cadastrada.</p>
+    } @else {
+      <ul class="categories-list__ul">
+        @for (type of typesList; track type.id) {
+          <li class="categories-list__li">
+            @if (editingId === type.id) {
+              <div class="categories-list__edit">
+                <input
+                  type="text"
+                  class="categories-list__edit-input"
+                  [ngModel]="editingNome()"
+                  (ngModelChange)="editingNome.set($event)"
+                  (keydown.enter)="saveEdit()"
+                  (keydown.escape)="cancelEdit()"
+                />
+                <button type="button" class="categories-list__btn categories-list__btn--save" (click)="saveEdit()">
+                  Salvar
+                </button>
+                <button type="button" class="categories-list__btn categories-list__btn--cancel" (click)="cancelEdit()">
+                  Cancelar
+                </button>
+              </div>
+            } @else {
+              <div class="categories-list__row">
+                <lucide-icon [name]="getIconSlug(type)" size="20" class="categories-list__icon" />
+                <span class="categories-list__name">{{ type.nome }}</span>
+                @if (!type.is_system) {
+                  <div class="categories-list__actions">
+                    <button
+                      type="button"
+                      class="categories-list__action"
+                      (click)="startEdit(type)"
+                      aria-label="Editar categoria"
+                    >
+                      <lucide-icon name="pencil" size="18" />
+                    </button>
+                    <button
+                      type="button"
+                      class="categories-list__action categories-list__action--danger"
+                      (click)="removeCategory(type)"
+                      aria-label="Remover categoria"
+                    >
+                      <lucide-icon name="trash-2" size="18" />
+                    </button>
+                  </div>
+                } @else {
+                  <span class="categories-list__badge">Padrão</span>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

@@ -1,0 +1,33 @@
+<section class="cost-form" aria-labelledby="form-title">
+  <h2 id="form-title" class="cost-form__title">Adicionar custo</h2>
+  <form (ngSubmit)="submit()" class="cost-form__form">
+    <div class="cost-form__field">
+      <label for="cost-nome" class="cost-form__label">Nome</label>
+      <input
+        id="cost-nome"
+        type="text"
+        [(ngModel)]="model.nome"
+        name="nome"
+        placeholder="Ex: Aluguel"
+        class="cost-form__input"
+      />
+    </div>
+    <div class="cost-form__field">
+      <app-cost-type-select [(modelValue)]="model.cost_type_id" />
+    </div>
+    <div class="cost-form__field">
+      <label for="cost-valor" class="cost-form__label">Valor</label>
+      <input
+        id="cost-valor"
+        type="text"
+        appBrlInput
+        [(ngModel)]="model.valor"
+        name="valor"
+        placeholder="R$ 0,00"
+        class="cost-form__input"
+        inputmode="decimal"
+      />
+    </div>
+    <button type="submit" class="cost-form__submit">Adicionar custo</button>
+  </form>
+</section>
