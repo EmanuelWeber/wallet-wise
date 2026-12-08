@@ -1,5 +1,5 @@
 @let typesList = types();
-@let editingId = editingId();
+@let currentEditingId = editingId();
 @let error = errorMessage();
 
 <div class="categories-page">
@@ -35,7 +35,7 @@
       <ul class="categories-list__ul">
         @for (type of typesList; track type.id) {
           <li class="categories-list__li">
-            @if (editingId === type.id) {
+            @if (currentEditingId === type.id) {
               <div class="categories-list__edit">
                 <input
                   type="text"
@@ -54,7 +54,7 @@
               </div>
             } @else {
               <div class="categories-list__row">
-                <lucide-icon [name]="getIconSlug(type)" size="20" class="categories-list__icon" />
+                <svg [lucideIcon]="getIconSlug(type)" size="20" class="categories-list__icon"></svg>
                 <span class="categories-list__name">{{ type.nome }}</span>
                 @if (!type.is_system) {
                   <div class="categories-list__actions">
@@ -64,7 +64,7 @@
                       (click)="startEdit(type)"
                       aria-label="Editar categoria"
                     >
-                      <lucide-icon name="pencil" size="18" />
+                      <svg lucideIcon="pencil" size="18"></svg>
                     </button>
                     <button
                       type="button"
@@ -72,7 +72,7 @@
                       (click)="removeCategory(type)"
                       aria-label="Remover categoria"
                     >
-                      <lucide-icon name="trash-2" size="18" />
+                      <svg lucideIcon="trash-2" size="18"></svg>
                     </button>
                   </div>
                 } @else {

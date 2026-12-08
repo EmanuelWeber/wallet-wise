@@ -17,7 +17,7 @@
       [attr.aria-label]="selectedLabel()"
     >
       <span class="cost-type-select__trigger-text">{{ selectedLabel() }}</span>
-      <lucide-icon name="chevron-down" size="18" class="cost-type-select__chevron" />
+      <svg lucideIcon="chevron-down" size="18" class="cost-type-select__chevron"></svg>
     </button>
 
     @if (open) {
@@ -40,7 +40,7 @@
             role="option"
             (click)="select(type.id)"
           >
-            <lucide-icon [name]="getIconSlug(type)" size="18" class="cost-type-select__option-icon" />
+            <svg [lucideIcon]="getIconSlug(type)" size="18" class="cost-type-select__option-icon"></svg>
             <span class="cost-type-select__option-label">{{ type.nome }}</span>
           </button>
         }
@@ -51,7 +51,7 @@
             class="cost-type-select__option cost-type-select__option--add"
             (click)="openAddForm()"
           >
-            <lucide-icon name="plus" size="18" class="cost-type-select__option-icon" />
+            <svg lucideIcon="plus" size="18" class="cost-type-select__option-icon"></svg>
             <span>Adicionar categoria…</span>
           </button>
         } @else {

@@ -1,46 +1,18 @@
-import { ApplicationConfig, provideZoneChangeDetection, importProvidersFrom } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 
 import { routes } from './app.routes';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
-import {
-  LucideAngularModule,
-  Utensils,
-  Heart,
-  TrendingUp,
-  Car,
-  Home,
-  Palette,
-  BookOpen,
-  ShoppingBag,
-  Circle,
-  Tag,
-  Plus,
-  ChevronDown,
-} from 'lucide-angular';
+import { provideClientHydration, withEventReplay, withNoIncrementalHydration } from '@angular/platform-browser';
+import { provideLucideIcons } from '@lucide/angular';
+import { APP_ICONS } from './app.icons';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
     provideHttpClient(withFetch()),
-    importProvidersFrom(
-      LucideAngularModule.pick({
-        Utensils,
-        Heart,
-        TrendingUp,
-        Car,
-        Home,
-        Palette,
-        BookOpen,
-        ShoppingBag,
-        Circle,
-        Tag,
-        Plus,
-        ChevronDown,
-      })
-    ),
+    provideLucideIcons(...APP_ICONS),
   ],
 };

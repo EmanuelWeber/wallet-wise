@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import type { CostType } from '../../shared/services/cost-types.service';
 import { CostTypesService } from '../../shared/services/cost-types.service';
 import { take } from 'rxjs';
@@ -8,8 +8,9 @@ import { take } from 'rxjs';
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule],
+  imports: [FormsModule, LucideDynamicIcon],
   templateUrl: './categories.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './categories.component.scss',
 })
 export class CategoriesComponent {

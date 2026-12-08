@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CostsService } from '../../../shared/services/costs.service';
 import { BrlCurrencyPipe } from '../../../shared/pipes/brl-currency.pipe';
 
@@ -7,6 +7,7 @@ import { BrlCurrencyPipe } from '../../../shared/pipes/brl-currency.pipe';
   standalone: true,
   imports: [BrlCurrencyPipe],
   templateUrl: './costs-summary.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './costs-summary.component.scss'
 })
 export class CostsSummaryComponent {

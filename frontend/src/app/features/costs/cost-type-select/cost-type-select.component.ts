@@ -2,14 +2,15 @@ import {
   Component,
   inject,
   input,
-  model,
   output,
   signal,
   HostListener,
   ElementRef,
+  ChangeDetectionStrategy,
+  linkedSignal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import type { CostType } from '../../../shared/services/cost-types.service';
 import { CostTypesService } from '../../../shared/services/cost-types.service';
 import { take } from 'rxjs';
@@ -17,8 +18,9 @@ import { take } from 'rxjs';
 @Component({
   selector: 'app-cost-type-select',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule],
+  imports: [FormsModule, LucideDynamicIcon],
   templateUrl: './cost-type-select.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cost-type-select.component.scss',
 })
 export class CostTypeSelectComponent {
@@ -26,7 +28,8 @@ export class CostTypeSelectComponent {
   private elementRef = inject(ElementRef);
 
   label = input<string>('Categoria');
-  modelValue = model<number | null>(null);
+  modelValueInput = input<number | null>(null, {alias: 'modelValue'});
+  modelValue = linkedSignal(this.modelValueInput);
   modelValueChange = output<number | null>();
 
   readonly types = this.costTypesService.types;

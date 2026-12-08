@@ -23,7 +23,7 @@
               <td class="costs-table__td costs-table__td--category">
                 @if (custo.cost_type) {
                   <span class="costs-table__badge">
-                    <lucide-icon [name]="getCategoryIconSlug(custo)" size="16" class="costs-table__badge-icon" />
+                    <svg [lucideIcon]="getCategoryIconSlug(custo)" size="16" class="costs-table__badge-icon"></svg>
                     <span class="costs-table__badge-label">{{ custo.cost_type.nome }}</span>
                   </span>
                 } @else {

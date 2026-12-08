@@ -1,14 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CostsService } from '../../../shared/services/costs.service';
 import { BrlCurrencyPipe } from '../../../shared/pipes/brl-currency.pipe';
 import type { Cost } from '../../../shared/services/costs.service';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 
 @Component({
   selector: 'app-costs-table',
   standalone: true,
-  imports: [BrlCurrencyPipe, LucideAngularModule],
+  imports: [BrlCurrencyPipe, LucideDynamicIcon],
   templateUrl: './costs-table.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './costs-table.component.scss'
 })
 export class CostsTableComponent {

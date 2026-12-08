@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { Cost } from '../../../shared/services/costs.service';
 import { CostsService } from '../../../shared/services/costs.service';
@@ -16,6 +16,7 @@ interface CostFormModel {
   standalone: true,
   imports: [FormsModule, BrlInputDirective, CostTypeSelectComponent],
   templateUrl: './cost-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './cost-form.component.scss'
 })
 export class CostFormComponent {
