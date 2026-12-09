@@ -1,0 +1,311 @@
+.dash-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1.25rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--c-text-muted);
+  }
+
+  &__value {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  &__hint {
+    font-size: 0.8125rem;
+    color: var(--c-text-muted);
+  }
+
+  &--balance {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    border-color: transparent;
+    color: #fff;
+
+    .dash-card__label,
+    .dash-card__hint {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    @media (max-width: 720px) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &--negative {
+    background: linear-gradient(135deg, #450a0a 0%, #b91c1c 100%);
+  }
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  /* caixas da mesma linha com a mesma altura */
+  align-items: stretch;
+
+  > .card {
+    display: flex;
+    flex-direction: column;
+    min-height: 12rem;
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* "Por conta" ocupa a linha toda, com as contas em colunas */
+.dash-grid > .dash-accounts-card {
+  grid-column: 1 / -1;
+  min-height: 0;
+
+  .dash-accounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    column-gap: 2rem;
+  }
+}
+
+.dash-link {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  align-self: flex-start;
+}
+
+.dash-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.dash-bars {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    margin-bottom: 0.3rem;
+  }
+
+  &__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  &__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 999px;
+    color: #fff;
+  }
+
+  &__track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--c-muted-bg);
+    overflow: hidden;
+  }
+
+  &__fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+}
+
+.dash-pending {
+  list-style: none;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0;
+    font-size: 0.9rem;
+
+    & + & {
+      border-top: 1px solid var(--c-border);
+    }
+  }
+
+  &__date {
+    font-size: 0.8125rem;
+    color: var(--c-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__desc {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+
+.dash-accounts {
+  list-style: none;
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+
+    & + & {
+      border-top: 1px solid var(--c-border);
+    }
+  }
+
+  &__values {
+    display: flex;
+    gap: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+.dash-wise {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  border-color: var(--c-wise-border);
+  background: linear-gradient(180deg, var(--c-wise-soft), var(--c-surface));
+
+  &__head {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+  }
+
+  &__avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6a4ce2, #257de0);
+    color: #fff;
+  }
+
+  &__headline {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    padding-top: 0.2rem;
+  }
+
+  &__list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  &__item {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    padding: 0.5rem 0.65rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    line-height: 1.45;
+
+    svg { flex: none; margin-top: 0.15rem; }
+    span { flex: 1; color: var(--c-text-muted); }
+    strong { color: var(--c-text); }
+    a { flex: none; font-weight: 600; color: var(--c-primary); text-decoration: none; white-space: nowrap; }
+
+    &--alert { background: var(--c-danger-soft); svg { color: var(--c-danger-text); } }
+    &--warning { background: var(--c-warning-soft); svg { color: var(--c-warning-text); } }
+    &--info { background: var(--c-info-soft); svg { color: var(--c-info-text); } }
+    &--good { background: var(--c-success-soft); svg { color: var(--c-success-text); } }
+
+    @media (max-width: 520px) {
+      flex-wrap: wrap;
+      a { margin-left: 1.5rem; }
+    }
+  }
+
+  &__more {
+    align-self: flex-end;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--chart-balance);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+/* Fatura de cartão em "Contas a pagar" */
+.dash-pending__item--invoice .dash-pending__desc a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-text);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover { color: var(--c-primary); text-decoration: underline; }
+}
+
+.dash-pending__status {
+  margin-left: 0.35rem;
+
+  &--overdue { background: var(--c-danger-soft); color: var(--c-danger-text); }
+  &--closed { background: var(--c-warning-soft); color: var(--c-warning-text); }
+}
+
+.dash-pending__more {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+
+.dash-third__hint {
+  margin: -0.35rem 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+
+.dash-third__done {
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}

@@ -1,0 +1,76 @@
+@let open = isOpen();
+@let current = selected();
+
+<div class="category-select">
+  <label [for]="inputId()" class="category-select__label">{{ label() }}</label>
+  <div class="category-select__wrapper">
+    <button
+      [id]="inputId()"
+      type="button"
+      class="category-select__trigger"
+      [class.category-select__trigger--open]="open"
+      (click)="toggle()"
+      [attr.aria-expanded]="open"
+      aria-haspopup="listbox"
+    >
+      @if (current) {
+        <span class="category-select__dot" [style.background]="current.color ?? '#94a3b8'">
+          <svg [lucideIcon]="icon(current)" size="14"></svg>
+        </span>
+        <span class="category-select__trigger-text">{{ current.name }}</span>
+      } @else {
+        <span class="category-select__trigger-text category-select__option-placeholder">Sem categoria</span>
+      }
+      <svg lucideIcon="chevron-down" size="18" class="category-select__chevron"></svg>
+    </button>
+
+    @if (open) {
+      <div class="category-select__dropdown" role="listbox">
+        <button
+          type="button"
+          class="category-select__option"
+          [class.category-select__option--selected]="value() === null"
+          role="option"
+          (click)="select(null)"
+        >
+          <span class="category-select__option-placeholder">Sem categoria</span>
+        </button>
+
+        @for (category of options(); track category.id) {
+          <button
+            type="button"
+            class="category-select__option"
+            [class.category-select__option--selected]="value() === category.id"
+            role="option"
+            (click)="select(category.id)"
+          >
+            <span class="category-select__dot" [style.background]="category.color ?? '#94a3b8'">
+              <svg [lucideIcon]="icon(category)" size="14"></svg>
+            </span>
+            <span class="category-select__option-label">{{ category.name }}</span>
+          </button>
+        }
+
+        @if (!adding()) {
+          <button type="button" class="category-select__option category-select__option--add" (click)="startAdding()">
+            <svg lucideIcon="plus" size="18" class="category-select__option-icon"></svg>
+            <span>Nova categoria…</span>
+          </button>
+        } @else {
+          <div class="category-select__add-form">
+            <input
+              type="text"
+              class="category-select__add-input"
+              [value]="newName()"
+              (input)="newName.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); add()"
+              placeholder="Nome da categoria"
+              aria-label="Nome da nova categoria"
+            />
+            <button type="button" class="category-select__add-btn" (click)="add()" [disabled]="saving()">Adicionar</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

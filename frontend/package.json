@@ -7,22 +7,20 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:wallet-wise": "node dist/wallet-wise/server/server.mjs"
+    "test:ci": "ng test --watch=false"
   },
   "private": true,
   "dependencies": {
+    "@angular/cdk": "^22.3.2",
     "@angular/common": "^22.3.2",
     "@angular/compiler": "^22.3.2",
     "@angular/core": "^22.3.2",
     "@angular/forms": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/platform-browser-dynamic": "^22.3.2",
-    "@angular/platform-server": "^22.3.2",
     "@angular/router": "^22.3.2",
-    "@angular/ssr": "^22.3.0",
     "@lucide/angular": "^1.88.0",
-    "express": "^5.3.0",
-    "lodash": "^4.18.1",
+    "@spartan-ng/brain": "^1.11.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.9.1",
     "zone.js": "^0.16.3"
@@ -32,19 +30,12 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/express": "^5.0.6",
-    "@types/jasmine": "~5.1.0",
-    "@types/lodash": "^4.17.28",
     "@types/node": "^22.20.7",
     "istanbul-lib-instrument": "^6.0.3",
-    "jasmine-core": "~5.6.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
+    "jsdom": "^31.0.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.3.5",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

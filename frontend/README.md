@@ -38,7 +38,7 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ## Running unit tests
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+To execute unit tests with [Vitest](https://vitest.dev) (via `@angular/build:unit-test`), use the following command (`npm run test:ci` runs once, without watch):
 
 ```bash
 ng test

@@ -1,0 +1,170 @@
+@let d = draft();
+@let err = errors();
+@let t = totals();
+
+<div class="page page--narrow">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Contas</h1>
+      <p class="page__subtitle">Bancos, cofrinhos, investimentos e cartões — com saldo de cada um.</p>
+    </div>
+    @if (!d) {
+      <div class="acc-actions">
+        <button type="button" class="btn btn--secondary" (click)="transferFrom.set(null)"><svg lucideIcon="arrow-left-right" size="18"></svg> Transferir</button>
+        <button type="button" class="btn btn--primary" (click)="startNew()"><svg lucideIcon="plus" size="18"></svg> Nova conta</button>
+      </div>
+    }
+  </header>
+
+  @if (t && !d) {
+    <section class="card worth" aria-label="Patrimônio">
+      <div class="worth__main">
+        <span class="worth__label">Patrimônio hoje</span>
+        <strong class="worth__value" [class.amount--expense]="num(t.balance) < 0">{{ t.balance | brlCurrency }}</strong>
+        <span class="worth__hint">Previsto no fim do mês: {{ t.projected_balance | brlCurrency }}</span>
+      </div>
+      <dl class="worth__parts">
+        <div><dt>Guardado (cofrinhos/invest.)</dt><dd>{{ t.reserved | brlCurrency }}</dd></div>
+        <div><dt>Dívida nos cartões</dt><dd [class.amount--expense]="num(t.card_debt) > 0">{{ t.card_debt | brlCurrency }}</dd></div>
+      </dl>
+    </section>
+  }
+
+  @if (d) {
+    <form class="card acc-form" (ngSubmit)="save()">
+      <h2 class="section-title">{{ d.id === null ? 'Nova conta' : 'Editar conta' }}</h2>
+      <div class="acc-form__grid">
+        <div class="field">
+          <label class="field__label" for="acc-name">Nome</label>
+          <input id="acc-name" class="input" [class.input--invalid]="err['name']" name="name" maxlength="60" placeholder="Ex.: Nubank, Cofrinho Inter" [ngModel]="d.name" (ngModelChange)="patchDraft({ name: $event })" />
+          @if (err['name']) { <span class="field__error">{{ err['name'] }}</span> }
+        </div>
+        <div class="field">
+          <label class="field__label" for="acc-type">Tipo</label>
+          <select id="acc-type" class="input" name="type" [ngModel]="d.type" (ngModelChange)="patchDraft({ type: $event, include_in_total: true })">
+            @for (ty of types; track ty) { <option [ngValue]="ty">{{ typeLabels[ty] }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="acc-inst">Banco / instituição (opcional)</label>
+          <input id="acc-inst" class="input" name="institution" maxlength="60" placeholder="Ex.: Inter" [ngModel]="d.institution" (ngModelChange)="patchDraft({ institution: $event })" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="acc-initial">{{ d.type === 'credit_card' ? 'Fatura já em aberto ao cadastrar' : 'Saldo inicial' }}</label>
+          <input id="acc-initial" class="input" [class.input--invalid]="err['initial_balance']" name="initial_balance" appBrlInput inputmode="decimal" [ngModel]="d.initial_balance" (ngModelChange)="patchDraft({ initial_balance: $event })" />
+          @if (err['initial_balance']) { <span class="field__error">{{ err['initial_balance'] }}</span> }
+          @if (d.type === 'credit_card') {
+            <span class="field__hint">Quanto você já devia no cartão antes de começar a usar o app.</span>
+          } @else {
+            <app-switch class="acc-form__neg" [checked]="d.negative" (checkedChange)="patchDraft({ negative: $event })">Saldo negativo (cheque especial)</app-switch>
+          }
+        </div>
+
+        @if (d.type === 'credit_card') {
+          <div class="field">
+            <label class="field__label" for="acc-closing">Dia de fechamento</label>
+            <input id="acc-closing" class="input" [class.input--invalid]="err['closing_day']" type="number" min="1" max="31" name="closing_day" [ngModel]="d.closing_day" (ngModelChange)="patchDraft({ closing_day: $event })" />
+            @if (err['closing_day']) { <span class="field__error">{{ err['closing_day'] }}</span> }
+          </div>
+          <div class="field">
+            <label class="field__label" for="acc-due">Dia de vencimento</label>
+            <input id="acc-due" class="input" [class.input--invalid]="err['due_day']" type="number" min="1" max="31" name="due_day" [ngModel]="d.due_day" (ngModelChange)="patchDraft({ due_day: $event })" />
+            @if (err['due_day']) { <span class="field__error">{{ err['due_day'] }}</span> }
+          </div>
+          <div class="field">
+            <label class="field__label" for="acc-limit">Limite (opcional)</label>
+            <input id="acc-limit" class="input" name="credit_limit" appBrlInput inputmode="decimal" [ngModel]="d.credit_limit" (ngModelChange)="patchDraft({ credit_limit: $event })" />
+          </div>
+        }
+
+        <div class="field acc-form__full">
+          <span class="field__label">Cor</span>
+          <div class="acc-colors" role="radiogroup" aria-label="Cor da conta">
+            @for (c of colors; track c) {
+              <button type="button" class="acc-colors__dot" role="radio" [attr.aria-checked]="d.color === c" [attr.aria-label]="'Cor ' + c"
+                      [style.background]="c" [class.is-active]="d.color === c" (click)="patchDraft({ color: c })"></button>
+            }
+          </div>
+        </div>
+
+        <app-switch class="acc-form__full" [checked]="d.include_in_total" (checkedChange)="patchDraft({ include_in_total: $event })">Somar no patrimônio</app-switch>
+      </div>
+      <div class="acc-form__actions">
+        <button type="button" class="btn btn--secondary" (click)="draft.set(undefined)">Cancelar</button>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">Salvar</button>
+      </div>
+    </form>
+  }
+
+  @for (g of groups(); track g.key) {
+    <h2 class="acc-group">{{ g.label }}</h2>
+    <ul class="card acc-list">
+      @for (a of g.accounts; track a.id) {
+        <li class="acc-item" [class.acc-item--archived]="a.archived">
+          <span class="acc-item__icon" [style.background]="(a.color ?? '#2563eb') + '1f'" [style.color]="a.color ?? '#2563eb'">
+            <svg [lucideIcon]="typeIcons[a.type]" size="18"></svg>
+          </span>
+          <span class="acc-item__body">
+            <span class="acc-item__name">{{ a.name }} @if (a.archived) { <span class="badge">Arquivada</span> } @if (!a.include_in_total) { <span class="badge">Fora do total</span> }</span>
+            <span class="acc-item__meta">
+              {{ a.institution ? a.institution + ' · ' : '' }}{{ typeLabels[a.type] }}
+              @if (a.type === 'credit_card' && a.closing_day) { · fecha dia {{ a.closing_day }}, vence dia {{ a.due_day }} }
+            </span>
+            @if (limitUsage(a); as usage) {
+              <span class="acc-item__limit" [attr.aria-label]="'Limite usado: ' + usage + '%'">
+                <span class="acc-item__limit-bar" [style.width.%]="usage" [class.is-high]="usage >= 80"></span>
+              </span>
+              <span class="acc-item__meta">Disponível {{ a.available_limit | brlCurrency }} de {{ a.credit_limit | brlCurrency }}</span>
+            }
+          </span>
+          <span class="acc-item__balance">
+            @if (a.type === 'credit_card') {
+              <strong [class.amount--expense]="num(a.balance) < 0">{{ -num(a.balance) | brlCurrency }}</strong>
+              <small>em aberto</small>
+            } @else {
+              <strong [class.amount--expense]="num(a.balance) < 0">{{ a.balance | brlCurrency }}</strong>
+              @if (num(a.projected_balance) !== num(a.balance)) { <small>prev. {{ a.projected_balance | brlCurrency }}</small> }
+            }
+          </span>
+          <span class="acc-item__actions">
+            @if (a.type === 'credit_card') {
+              <a class="btn btn--secondary btn--sm" [routerLink]="['/accounts', a.id, 'invoices']"><svg lucideIcon="receipt" size="16"></svg> Faturas</a>
+            } @else if (!a.archived) {
+              <button type="button" class="icon-btn" (click)="transferFrom.set(a.id)" aria-label="Transferir desta conta" title="Transferir"><svg lucideIcon="arrow-left-right" size="16"></svg></button>
+            }
+            <button type="button" class="icon-btn" (click)="startEdit(a)" aria-label="Editar conta" title="Editar"><svg lucideIcon="pencil" size="16"></svg></button>
+            <button type="button" class="icon-btn" (click)="toggleArchived(a)" [attr.aria-label]="a.archived ? 'Reativar' : 'Arquivar'" [title]="a.archived ? 'Reativar' : 'Arquivar'"><svg [lucideIcon]="a.archived ? 'archive-restore' : 'archive'" size="16"></svg></button>
+            <button type="button" class="icon-btn icon-btn--danger" (click)="deleting.set(a)" aria-label="Excluir conta" title="Excluir"><svg lucideIcon="trash-2" size="16"></svg></button>
+          </span>
+        </li>
+      }
+    </ul>
+  } @empty {
+    <div class="card empty-state">Nenhuma conta cadastrada.</div>
+  }
+
+  <p class="acc-help">
+    <svg lucideIcon="info" size="16"></svg>
+    <span>Mover dinheiro entre suas contas (ex.: guardar no cofrinho/CDB ou pagar a fatura) é uma <strong>transferência</strong>:
+    não conta como despesa nem receita, só muda o saldo de cada conta.</span>
+  </p>
+
+  @if (hasArchived()) {
+    <app-switch class="acc-archived-toggle" [checked]="showArchived()" (checkedChange)="showArchived.set($event)">Mostrar arquivadas</app-switch>
+  }
+</div>
+
+@if (deleting(); as a) {
+  <app-scope-dialog
+    title="Excluir conta"
+    [message]="'Excluir “' + a.name + '”? Contas com lançamentos ou transferências não podem ser excluídas — arquive-as.'"
+    confirmLabel="Excluir"
+    [danger]="true"
+    (confirm)="confirmDelete()"
+    (cancel)="deleting.set(null)"
+  />
+}
+
+@if (transferFrom() !== undefined) {
+  <app-transfer-dialog [fromAccountId]="transferFrom() ?? null" (saved)="transferFrom.set(undefined)" (closed)="transferFrom.set(undefined)" />
+}

@@ -1,0 +1,89 @@
+@let t = totals();
+
+<div class="page page--narrow">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Parcelamentos</h1>
+      <p class="page__subtitle">Suas compras parceladas: quanto já foi e quanto ainda falta.</p>
+    </div>
+    <div class="segmented" role="group" aria-label="Filtro">
+      <button type="button" class="segmented__option" [class.segmented__option--active]="filter() === 'open'" (click)="setFilter('open')">Em aberto</button>
+      <button type="button" class="segmented__option" [class.segmented__option--active]="filter() === 'finished'" (click)="setFilter('finished')">Quitados</button>
+    </div>
+  </header>
+
+  @if (t && filter() === 'open') {
+    <section class="inst-kpis">
+      <div class="card inst-kpi"><span>Ainda a pagar</span><strong>{{ t.remaining | brlCurrency }}</strong><small>{{ t.open_count }} parcelamento(s)</small></div>
+      <div class="card inst-kpi"><span>Parcelas deste mês</span><strong>{{ t.this_month | brlCurrency }}</strong>
+        <small>@if (t.ending_this_month) { {{ t.ending_this_month }} termina(m) este mês 🎉 } @else { compromisso mensal }</small></div>
+    </section>
+  }
+
+  @if (loading()) {
+    <div class="card empty-state">Carregando…</div>
+  } @else {
+    <ul class="inst-list">
+      @for (p of sorted(); track p.group) {
+        <li class="card inst">
+          <div class="inst__head">
+            <span class="inst__icon" [style.background]="(p.category?.color ?? '#64748b') + '1f'" [style.color]="p.category?.color ?? '#64748b'">
+              <svg [lucideIcon]="p.category?.icon ?? 'layers'" size="18"></svg>
+            </span>
+            <div class="inst__title">
+              <strong>{{ p.description }}</strong>
+              <small>{{ p.category?.name ?? 'Sem categoria' }}@if (p.account) { · {{ p.account.name }} }</small>
+            </div>
+            <div class="inst__amount">
+              <strong>{{ p.installment_amount | brlCurrency }}<small>/mês</small></strong>
+              <small>total {{ p.total_amount | brlCurrency }}</small>
+            </div>
+          </div>
+
+          <div class="inst__progress" role="progressbar" [attr.aria-valuenow]="p.installments_paid" aria-valuemin="0" [attr.aria-valuemax]="p.installments_total"
+               [attr.aria-label]="p.installments_paid + ' de ' + p.installments_total + ' parcelas pagas'">
+            <span [style.width.%]="progress(p)"></span>
+          </div>
+
+          <div class="inst__foot">
+            <span><strong>{{ p.installments_paid }}/{{ p.installments_total }}</strong> pagas</span>
+            @if (p.status === 'open') {
+              <span>Falta <strong>{{ p.remaining_amount | brlCurrency }}</strong></span>
+              @if (p.next_date) {
+                <span [class.inst__overdue]="p.overdue">
+                  @if (p.overdue) { <svg lucideIcon="triangle-alert" size="14"></svg> Atrasada: } @else { Próxima: }
+                  {{ p.next_number }}ª em {{ shortDate(p.next_date) }}
+                </span>
+              }
+              <span>Termina em {{ monthOf(p.last_date) }}</span>
+            } @else {
+              <span class="inst__done"><svg lucideIcon="check" size="14"></svg> Quitado em {{ monthOf(p.last_date) }}</span>
+            }
+          </div>
+
+          @if (p.status === 'open') {
+            <div class="inst__actions">
+              <a class="btn btn--ghost btn--sm" routerLink="/transactions" [queryParams]="{ month: (p.next_date ?? p.last_date).slice(0, 7) }">Ver lançamento</a>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="settling.set(p)">Quitar tudo</button>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="card empty-state">
+          @if (filter() === 'open') { Nenhuma compra parcelada em aberto. Ao lançar uma despesa, escolha o número de parcelas. }
+          @else { Nenhum parcelamento quitado ainda. }
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (settling(); as p) {
+  <app-scope-dialog
+    title="Quitar parcelamento"
+    [message]="'Marcar as ' + (p.installments_total - p.installments_paid) + ' parcelas restantes de “' + p.description + '” como pagas? Use quando você antecipou o pagamento.'"
+    confirmLabel="Quitar"
+    (confirm)="confirmSettle()"
+    (cancel)="settling.set(null)"
+  />
+}

@@ -1,0 +1,97 @@
+@let c = card();
+@let inv = detail();
+@let perr = payErrors();
+
+<div class="page page--narrow">
+  <header class="page__header">
+    <div>
+      <a routerLink="/accounts" class="inv-back"><svg lucideIcon="chevron-left" size="16"></svg> Contas</a>
+      <h1 class="page__title">Faturas {{ c?.name }}</h1>
+      @if (c?.type === 'credit_card') {
+        <p class="page__subtitle">Fecha dia {{ c.closing_day }} · vence dia {{ c.due_day }}
+          @if (c.credit_limit) { · limite {{ c.credit_limit | brlCurrency }} }</p>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="card empty-state">Carregando…</div>
+  } @else if (failed()) {
+    <div class="card empty-state">
+      Faturas só existem para contas do tipo cartão de crédito.
+      <p><a routerLink="/accounts">Voltar para Contas</a></p>
+    </div>
+  } @else {
+    <nav class="inv-months" aria-label="Faturas por mês de vencimento">
+      @for (i of list(); track i.month) {
+        <button type="button" class="inv-month" [class.is-active]="i.month === selected()" (click)="select(i.month)" [attr.aria-pressed]="i.month === selected()">
+          <span class="inv-month__label">{{ monthLabel(i.month).slice(0, 3) }}/{{ i.month.slice(2, 4) }} @if (i.month === current()) { <em>atual</em> }</span>
+          <strong>{{ i.total | brlCurrency }}</strong>
+          <span class="inv-status inv-status--{{ i.status }}">{{ statusLabels[i.status] }}</span>
+        </button>
+      }
+    </nav>
+
+    @if (inv) {
+      <section class="card inv-detail">
+        <div class="inv-detail__head">
+          <div>
+            <h2 class="inv-detail__title">Fatura de {{ monthLabel(inv.month) }}
+              <span class="inv-status inv-status--{{ inv.status }}">{{ statusLabels[inv.status] }}</span></h2>
+            <p class="inv-detail__meta">Compras de {{ shortDate(inv.period_start) }} a {{ shortDate(inv.period_end) }} · fecha {{ shortDate(inv.closing_date) }} · vence {{ shortDate(inv.due_date) }}</p>
+          </div>
+          <div class="inv-detail__total">
+            <strong>{{ inv.total | brlCurrency }}</strong>
+            @if (num(inv.paid_amount) > 0) { <small>pago {{ inv.paid_amount | brlCurrency }} · falta {{ inv.remaining | brlCurrency }}</small> }
+          </div>
+        </div>
+
+        @if (num(inv.remaining) > 0 && !paying()) {
+          <button type="button" class="btn btn--primary" (click)="startPay()"><svg lucideIcon="check" size="18"></svg> Pagar fatura</button>
+        }
+
+        @if (paying()) {
+          <form class="inv-pay" (ngSubmit)="pay()">
+            <div class="field">
+              <label class="field__label" for="pay-from">Pagar com</label>
+              <select id="pay-from" class="input" name="from" [class.input--invalid]="perr['from_account_id']" [ngModel]="payFrom()" (ngModelChange)="payFrom.set($event)">
+                @for (a of payFromOptions(); track a.id) { <option [ngValue]="a.id">{{ a.name }} ({{ a.balance | brlCurrency }})</option> }
+              </select>
+              @if (perr['from_account_id']) { <span class="field__error">{{ perr['from_account_id'] }}</span> }
+            </div>
+            <div class="field">
+              <label class="field__label" for="pay-amount">Valor</label>
+              <input id="pay-amount" class="input" name="amount" appBrlInput inputmode="decimal" [class.input--invalid]="perr['amount']" [ngModel]="payAmount()" (ngModelChange)="payAmount.set($event)" />
+              @if (perr['amount']) { <span class="field__error">{{ perr['amount'] }}</span> }
+              <span class="field__hint">Pagando o total, as compras da fatura ficam marcadas como pagas.</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="pay-date">Data</label>
+              <input id="pay-date" class="input" type="date" name="date" [ngModel]="payDate()" (ngModelChange)="payDate.set($event)" />
+            </div>
+            <div class="inv-pay__actions">
+              <button type="button" class="btn btn--secondary" (click)="paying.set(false)">Cancelar</button>
+              <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Confirmar pagamento' }}</button>
+            </div>
+          </form>
+        }
+
+        <ul class="inv-tx">
+          @for (t of inv.transactions ?? []; track t.id) {
+            <li class="inv-tx__item">
+              <span class="inv-tx__date">{{ shortDate(t.date) }}</span>
+              <span class="inv-tx__desc">
+                {{ t.description }}
+                @if (t.installment) { <span class="badge">{{ t.installment.number }}/{{ t.installment.total }}</span> }
+                @if (t.category) { <small>{{ t.category.name }}</small> }
+              </span>
+              <span class="inv-tx__amount" [class.amount--income]="t.kind === 'income'">{{ t.kind === 'income' ? '-' : '' }}{{ t.amount | brlCurrency }}</span>
+            </li>
+          } @empty {
+            <li class="empty-state">Nenhuma compra nesta fatura.</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

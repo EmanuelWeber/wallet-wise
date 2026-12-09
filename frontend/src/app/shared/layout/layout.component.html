@@ -1,15 +1,61 @@
-<nav class="navbar">
-  <div class="navbar-brand">
-    <a routerLink="/" class="logo">Wallet Wise</a>
-  </div>
+<header class="topbar">
+  <a routerLink="/" class="topbar__logo"><img src="favicon.svg" width="28" height="28" alt="" /> Wallet Wise</a>
 
-  <ul class="nav-links">
-    <li><a routerLink="/">Início</a></li>
-    <li><a routerLink="/costs">Custos</a></li>
-    <li><a routerLink="/categories">Categorias</a></li>
-  </ul>
-</nav>
+  <nav class="topbar__nav" aria-label="Principal">
+    @for (link of links; track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: !!link.exact }" class="topbar__link">
+        {{ link.label }}
+      </a>
+    }
+    <div class="topbar__more">
+      <button type="button" class="topbar__link topbar__more-btn" [class.is-active]="inMore()" [attr.aria-expanded]="moreOpen()"
+              aria-haspopup="menu" (click)="moreOpen.set(!moreOpen())">
+        Mais <svg lucideIcon="chevron-down" size="16"></svg>
+      </button>
+      @if (moreOpen()) {
+        <div class="topbar__menu" role="menu">
+          @for (link of moreLinks; track link.path) {
+            <a [routerLink]="link.path" routerLinkActive="is-active" class="topbar__menu-item" role="menuitem">
+              <svg [lucideIcon]="link.icon" size="18"></svg>
+              <span>
+                <strong>{{ link.label }}</strong>
+                <small>{{ link.description }}</small>
+              </span>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  </nav>
+
+  <div class="topbar__user">
+    <button type="button" class="topbar__logout" (click)="theme.toggle()" [attr.aria-label]="theme.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'"
+            [title]="theme.theme() === 'dark' ? 'Tema claro' : 'Tema escuro'">
+      <svg [lucideIcon]="theme.theme() === 'dark' ? 'sun' : 'moon'" size="18"></svg>
+    </button>
+    <a routerLink="/assistant" class="topbar__assistant" title="Assistente Wise" aria-label="Assistente Wise">
+      <svg lucideIcon="sparkles" size="18"></svg>
+    </a>
+    <a routerLink="/settings" class="topbar__name">{{ auth.user()?.name }}</a>
+    <button type="button" class="topbar__logout" (click)="auth.logout()" aria-label="Sair" title="Sair">
+      <svg lucideIcon="log-out" size="18"></svg>
+    </button>
+  </div>
+</header>
 
 <main class="main-content">
-  <router-outlet></router-outlet>
+  <router-outlet />
 </main>
+
+<nav class="tabbar" aria-label="Navegação">
+  @for (link of links; track link.path) {
+    <a [routerLink]="link.path" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: !!link.exact }" class="tabbar__link">
+      <svg [lucideIcon]="link.icon" size="20"></svg>
+      <span>{{ link.label }}</span>
+    </a>
+  }
+  <a routerLink="/more" class="tabbar__link" [class.is-active]="inMore()">
+    <svg lucideIcon="menu" size="20"></svg>
+    <span>Mais</span>
+  </a>
+</nav>

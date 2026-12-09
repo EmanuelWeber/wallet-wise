@@ -1,2 +1,18 @@
 .cursor/
 .cursorrules
+
+# Configurações locais do Claude Code
+.claude/
+
+# Dados pessoais: planilhas, extratos e bancos locais nunca vão para o repositório
+/planilhas/
+*.ofx
+*.qfx
+*.sqlite
+*.sqlite-journal
+
+# Variáveis de ambiente com segredos (os modelos .env*.example continuam versionados)
+.env
+.env.*
+!.env.example
+!.env*.example

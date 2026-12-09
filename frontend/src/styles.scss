@@ -1,4 +1,90 @@
-@import "tailwindcss";
+/*
+ * Kit de UI compartilhado (BEM simples). Componentes usam estas classes para
+ * botões, campos, cards e páginas; o SCSS de cada componente fica só com o
+ * que é específico dele.
+ */
+
+:root {
+  color-scheme: light;
+  --c-bg: #f8fafc;
+  --c-surface: #ffffff;
+  --c-surface-raised: #ffffff;
+  --c-subtle-bg: #f8fafc;
+  --c-muted-bg: #f1f5f9;
+  --c-border: #e2e8f0;
+  --c-border-strong: #cbd5e1;
+  --c-text: #0f172a;
+  --c-text-label: #334155;
+  --c-text-muted: #64748b;
+  --c-text-subtle: #94a3b8;
+  --c-primary: #2563eb;
+  --c-primary-hover: #1d4ed8;
+  --c-primary-soft: rgba(59, 130, 246, 0.12);
+  --c-income: #16a34a;
+  --c-income-soft: #f0fdf4;
+  --c-expense: #dc2626;
+  --c-expense-soft: #fef2f2;
+  --c-warning: #d97706;
+  /* Fundos e textos de status (alertas, etiquetas) */
+  --c-danger-soft: #fef2f2;
+  --c-danger-text: #991b1b;
+  --c-warning-soft: #fffbeb;
+  --c-warning-text: #92400e;
+  --c-success-soft: #f0fdf4;
+  --c-success-text: #166534;
+  --c-info-soft: #eff6ff;
+  --c-info-text: #1d4ed8;
+  --c-wise-soft: #faf8ff;
+  --c-wise-border: #ddd6fe;
+  /* Gráficos: par validado para daltonismo (ΔE CVD 26,6). Verde × vermelho falha (5,0). */
+  --chart-income: #257de0;
+  --chart-expense: #f47230;
+  --chart-balance: #6a4ce2;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+/* Tema escuro: passos próprios (não é inversão automática). Ativado por data-theme no <html>. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-bg: #0b1120;
+  --c-surface: #111827;
+  --c-surface-raised: #1a2333;
+  --c-subtle-bg: #0f1729;
+  --c-muted-bg: #1e293b;
+  --c-border: #243044;
+  --c-border-strong: #334155;
+  --c-text: #e5e9f0;
+  --c-text-label: #cbd5e1;
+  --c-text-muted: #94a3b8;
+  --c-text-subtle: #64748b;
+  --c-primary: #3b82f6;
+  --c-primary-hover: #60a5fa;
+  --c-primary-soft: rgba(59, 130, 246, 0.18);
+  --c-income: #4ade80;
+  --c-income-soft: rgba(34, 197, 94, 0.12);
+  --c-expense: #f87171;
+  --c-expense-soft: rgba(239, 68, 68, 0.12);
+  --c-warning: #fbbf24;
+  --c-danger-soft: rgba(239, 68, 68, 0.12);
+  --c-danger-text: #fca5a5;
+  --c-warning-soft: rgba(245, 158, 11, 0.12);
+  --c-warning-text: #fcd34d;
+  --c-success-soft: rgba(34, 197, 94, 0.12);
+  --c-success-text: #86efac;
+  --c-info-soft: rgba(59, 130, 246, 0.14);
+  --c-info-text: #93c5fd;
+  --c-wise-soft: rgba(139, 116, 238, 0.1);
+  --c-wise-border: rgba(139, 116, 238, 0.35);
+  /* Gráficos no escuro: validado contra #111827 (ΔE CVD 25,0, contraste ≥ 3:1) */
+  --chart-income: #4a9bf0;
+  --chart-expense: #e9773b;
+  --chart-balance: #8b74ee;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
 
 * {
   margin: 0;
@@ -6,4 +92,416 @@
   box-sizing: border-box;
 }
 
-/* You can add global styles to this file, and also import other style files */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--c-bg);
+  color: var(--c-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- Página ---------- */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 6rem;
+
+  &--wide {
+    max-width: 1200px;
+  }
+}
+
+.page__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.page__title {
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.page__subtitle {
+  font-size: 0.9375rem;
+  color: var(--c-text-muted);
+  margin-top: 0.25rem;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.625rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background: var(--c-primary);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: var(--c-primary-hover);
+    }
+  }
+
+  &--secondary {
+    background: var(--c-surface);
+    border-color: var(--c-border-strong);
+
+    &:hover:not(:disabled) {
+      background: var(--c-muted-bg);
+    }
+  }
+
+  &--danger {
+    background: var(--c-expense);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: #b91c1c;
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    color: var(--c-text-muted);
+
+    &:hover:not(:disabled) {
+      background: var(--c-muted-bg);
+      color: var(--c-text);
+    }
+  }
+
+  &--sm {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  &--block {
+    width: 100%;
+  }
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--c-muted-bg);
+    color: var(--c-text);
+  }
+
+  &--danger:hover {
+    background: var(--c-expense-soft);
+    color: var(--c-expense);
+  }
+}
+
+/* ---------- Formulários ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--c-text-label);
+}
+
+.field__error {
+  font-size: 0.8125rem;
+  color: var(--c-expense);
+}
+
+.field__hint {
+  font-size: 0.8125rem;
+  color: var(--c-text-muted);
+}
+
+.input {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.9375rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  background: var(--c-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px var(--c-primary-soft);
+  }
+
+  &::placeholder {
+    color: var(--c-text-subtle);
+  }
+
+  &--invalid {
+    border-color: var(--c-expense);
+  }
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+
+  input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--c-primary);
+  }
+}
+
+/* Alternador segmentado (ex.: Despesa | Receita) */
+.segmented {
+  display: inline-flex;
+  padding: 0.25rem;
+  background: var(--c-muted-bg);
+  border-radius: 10px;
+  gap: 0.25rem;
+
+  &__option {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--c-text-muted);
+    cursor: pointer;
+
+    &--active {
+      background: var(--c-surface);
+      color: var(--c-text);
+      box-shadow: var(--shadow);
+    }
+  }
+}
+
+/* ---------- Valores ---------- */
+.amount--income {
+  color: var(--c-income);
+}
+
+.amount--expense {
+  color: var(--c-expense);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--c-muted-bg);
+  color: var(--c-text-muted);
+}
+
+.empty-state {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--c-text-muted);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+
+  @media (min-width: 640px) {
+    align-items: center;
+    padding: 1rem;
+  }
+}
+
+.modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--c-surface);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--shadow-lg);
+  padding: 1.25rem;
+
+  @media (min-width: 640px) {
+    border-radius: 16px;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  &__title {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+}
+
+/* Texto só para leitores de tela */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Interruptor (app-switch, sobre spartan brn-switch) ---------- */
+.switch-field {
+  display: inline-flex;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  &__text:empty {
+    display: none;
+  }
+
+  &--disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  brn-switch {
+    display: inline-flex;
+    flex: none;
+  }
+
+  button[role='switch'] {
+    display: inline-flex;
+    align-items: center;
+    width: 2.5rem;
+    height: 1.45rem;
+    padding: 2px;
+    border: none;
+    border-radius: 999px;
+    background: var(--c-border-strong);
+    cursor: pointer;
+    transition: background 0.18s ease;
+
+    &[data-state='checked'] {
+      background: var(--c-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--c-primary);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  brn-switch-thumb {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+
+    &[data-state='checked'] {
+      transform: translateX(1.05rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button[role='switch'],
+    brn-switch-thumb {
+      transition: none;
+    }
+  }
+}

@@ -1,0 +1,163 @@
+@let p = preview();
+@let tot = selectedTotals();
+
+<div class="page">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Importar lançamentos</h1>
+      <p class="page__subtitle">Traga lançamentos de uma planilha (.xlsx ou .csv) ou do extrato do banco (.ofx).</p>
+    </div>
+  </header>
+
+  @if (!p) {
+    <ol class="imp-steps">
+      <li class="card imp-step">
+        <span class="imp-step__num">1</span>
+        <div class="imp-step__body">
+          <h2 class="section-title">Baixe o modelo <span class="imp-muted">(só para planilha)</span></h2>
+          <p class="imp-muted">Ele já vem com exemplos usando as suas contas e uma aba de instruções.
+            Colunas: <strong>Data, Descrição, Valor</strong> (obrigatórias), Tipo, <strong>Tipo de gasto</strong> (Único, Recorrente ou Parcelado), <strong>Parcelas</strong> (ex.: 10 ou 3/10), Categoria, Conta, Pago, Observações e Conta destino.
+            No parcelado, o valor é o de cada parcela.</p>
+          <p class="imp-muted"><strong>Tem o extrato OFX do banco?</strong> Pule esta etapa: exporte o .ofx no app ou site do banco e envie direto abaixo.</p>
+          <div class="imp-step__actions">
+            <button type="button" class="btn btn--secondary" (click)="download('xlsx')"><svg lucideIcon="file-spreadsheet" size="18"></svg> Modelo Excel (.xlsx)</button>
+            <button type="button" class="btn btn--ghost" (click)="download('csv')"><svg lucideIcon="download" size="18"></svg> Modelo CSV</button>
+          </div>
+        </div>
+      </li>
+
+      <li class="card imp-step">
+        <span class="imp-step__num">2</span>
+        <div class="imp-step__body">
+          <h2 class="section-title">Envie a planilha ou o extrato OFX</h2>
+          <div class="field imp-account">
+            <label class="field__label" for="imp-account">Conta</label>
+            <select id="imp-account" class="input" [ngModel]="defaultAccount()" (ngModelChange)="defaultAccount.set($event)">
+              <option [ngValue]="null">Automática</option>
+              @for (a of accounts.active(); track a.id) { <option [ngValue]="a.id">{{ a.name }}</option> }
+            </select>
+            <small class="imp-muted">Planilha: usada nas linhas sem conta. OFX: a conta (ou cartão) do extrato — no automático, o app tenta reconhecer pelo banco.</small>
+          </div>
+
+          <label class="imp-drop" [class.is-dragging]="dragging()"
+                 (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+            <input type="file" accept=".xlsx,.csv,.txt,.ofx,.qfx" (change)="onFile($event)" class="imp-drop__input" />
+            <svg lucideIcon="file-up" size="28"></svg>
+            @if (loading()) {
+              <strong>Analisando {{ file()?.name }}…</strong>
+            } @else {
+              <strong>Arraste o arquivo aqui ou clique para escolher</strong>
+              <small>.xlsx, .csv ou .ofx · até 2 MB · até 2.000 linhas</small>
+            }
+          </label>
+          @if (error()) { <p class="imp-error" role="alert"><svg lucideIcon="triangle-alert" size="16"></svg> {{ error() }}</p> }
+        </div>
+      </li>
+
+      <li class="card imp-step imp-step--muted">
+        <span class="imp-step__num">3</span>
+        <div class="imp-step__body">
+          <h2 class="section-title">Confira e confirme</h2>
+          <p class="imp-muted">Antes de gravar, você vê como cada linha foi entendida, com avisos de erros e possíveis duplicados.</p>
+        </div>
+      </li>
+    </ol>
+  } @else {
+    @if (p.source.type === 'ofx') {
+      <p class="card imp-source"><svg lucideIcon="landmark" size="16"></svg>
+        <span>Extrato OFX{{ p.source.bank ? ' · ' + p.source.bank : '' }} → conta <strong>{{ p.source.account_name }}</strong>. Lançamentos entram como pagos; a categoria é sugerida pelo seu histórico.</span>
+      </p>
+    }
+    <section class="imp-summary">
+      <div class="card imp-kpi"><span>{{ p.source.type === 'ofx' ? 'Lançamentos no extrato' : 'Linhas no arquivo' }}</span><strong>{{ p.summary.total }}</strong></div>
+      <div class="card imp-kpi"><span>Prontas</span><strong>{{ p.summary.valid }}</strong></div>
+      <div class="card imp-kpi" [class.imp-kpi--bad]="p.summary.with_errors"><span>Com erro</span><strong>{{ p.summary.with_errors }}</strong></div>
+      <div class="card imp-kpi" [class.imp-kpi--warn]="p.summary.duplicates"><span>Possíveis duplicados</span><strong>{{ p.summary.duplicates }}</strong></div>
+      @if (p.summary.installment_plans || p.summary.recurring) {
+        <div class="card imp-kpi"><span>Parcelados / recorrentes</span><strong>{{ p.summary.installment_plans }} / {{ p.summary.recurring }}</strong></div>
+      }
+    </section>
+
+    @if (p.unknown_categories.length) {
+      <div class="card imp-cats">
+        <app-switch [checked]="createCategories()" (checkedChange)="createCategories.set($event)">
+          Criar as categorias novas: <strong>{{ p.unknown_categories.length }}</strong>
+        </app-switch>
+        <p class="imp-muted">
+          @for (c of p.unknown_categories; track c.name; let last = $last) { {{ c.name }}{{ last ? '' : ', ' }} }
+          — se desmarcar, essas linhas entram sem categoria.
+        </p>
+      </div>
+    }
+
+    <div class="imp-toolbar">
+      <div class="segmented" role="group" aria-label="Exibir">
+        <button type="button" class="segmented__option" [class.segmented__option--active]="view() === 'all'" (click)="view.set('all')">Todas</button>
+        <button type="button" class="segmented__option" [class.segmented__option--active]="view() === 'problems'" (click)="view.set('problems')">Com avisos</button>
+      </div>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="toggleAll(true)">Marcar válidas</button>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="toggleAll(false)">Desmarcar todas</button>
+    </div>
+
+    <div class="card imp-table-wrap">
+      <table class="imp-table">
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Importar</span></th>
+            <th scope="col">Linha</th>
+            <th scope="col">Data</th>
+            <th scope="col">Descrição</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Tipo de gasto</th>
+            <th scope="col">Categoria</th>
+            <th scope="col">Conta</th>
+            <th scope="col" class="imp-num">Valor</th>
+            <th scope="col">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of visibleRows(); track r.line) {
+            <tr [class.is-error]="r.errors.length" [class.is-off]="!r.include">
+              <td><app-switch [checked]="r.include" [disabled]="r.errors.length > 0" (checkedChange)="toggle(r, $event)" [ariaLabel]="'Importar linha ' + r.line" /></td>
+              <td class="imp-muted">{{ r.line }}</td>
+              <td>{{ shortDate(r.date) }}</td>
+              <td>{{ r.description || '—' }}</td>
+              <td>{{ kindLabel(r) }}</td>
+              <td>
+                @if (r.spending_type === 'single' || r.kind === 'transfer') { <span class="imp-muted">{{ spendingLabel(r) }}</span> }
+                @else { <span class="badge">{{ spendingLabel(r) }}</span> }
+              </td>
+              <td>{{ r.category_name ?? '—' }} @if (r.category_name && !r.category_id && r.kind !== 'transfer') { <span class="badge">nova</span> }</td>
+              <td>{{ r.account_name ?? '—' }}@if (r.kind === 'transfer') { → {{ r.to_account_name ?? '—' }} }</td>
+              <td class="imp-num" [class.amount--income]="r.kind === 'income'">{{ r.amount === null ? '—' : (r.amount | brlCurrency) }}</td>
+              <td class="imp-status">
+                @for (e of r.errors; track e) { <span class="imp-tag imp-tag--error"><svg lucideIcon="octagon-alert" size="12"></svg> {{ e }}</span> }
+                @for (w of r.warnings; track w) { <span class="imp-tag imp-tag--warn"><svg lucideIcon="triangle-alert" size="12"></svg> {{ w }}</span> }
+                @if (!r.errors.length && !r.duplicate && !r.warnings.length) { <span class="imp-tag imp-tag--ok"><svg lucideIcon="check" size="12"></svg> OK</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10" class="empty-state">Nenhuma linha com avisos. 👍</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (error()) { <p class="imp-error" role="alert"><svg lucideIcon="triangle-alert" size="16"></svg> {{ error() }}</p> }
+
+    <footer class="card imp-footer">
+      <div class="imp-footer__info">
+        <strong>{{ selected().length }} linha(s) selecionada(s)</strong>
+        <span class="imp-muted">Receitas {{ tot.income | brlCurrency }} · Despesas {{ tot.expense | brlCurrency }}@if (tot.transfers) { · {{ tot.transfers }} transferência(s) }</span>
+      </div>
+      <div class="imp-footer__actions">
+        <button type="button" class="btn btn--secondary" (click)="reset()">Escolher outro arquivo</button>
+        <button type="button" class="btn btn--primary" [disabled]="!selected().length || committing()" (click)="commit()">
+          {{ committing() ? 'Importando…' : 'Importar ' + selected().length + ' linha(s)' }}
+        </button>
+      </div>
+    </footer>
+  }
+
+  <p class="imp-muted imp-tip"><svg lucideIcon="info" size="14"></svg> <span>Dica: no OFX e em extratos sem a coluna Tipo, valores negativos viram despesa e positivos, receita. Reimportar o mesmo extrato é seguro: o que já existe aparece como duplicado e fica desmarcado. Veja também <a routerLink="/accounts">suas contas</a>: os nomes na planilha precisam bater com elas.</span></p>
+</div>

@@ -1,0 +1,159 @@
+@let r = report();
+
+<div class="page page--wide">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Relatórios</h1>
+      <p class="page__subtitle">Visão completa do período, mês a mês</p>
+    </div>
+    <app-period-picker [options]="[3, 6, 12, 24]" [(length)]="length" />
+  </header>
+
+  @if (!r && loading()) {
+    <p class="empty-state">Carregando…</p>
+  } @else if (r) {
+    <div [class.is-loading]="loading()">
+      <section class="rep-kpis">
+        <article class="card rep-kpi">
+          <span class="rep-kpi__label"><span class="swatch" style="background: var(--chart-income)"></span>Receitas</span>
+          <strong class="rep-kpi__value">{{ num(r.totals.income) | brlCurrency }}</strong>
+          <span class="rep-kpi__hint">média {{ num(r.totals.monthly_income) | brlCurrency }}/mês</span>
+        </article>
+        <article class="card rep-kpi">
+          <span class="rep-kpi__label"><span class="swatch" style="background: var(--chart-expense)"></span>Despesas</span>
+          <strong class="rep-kpi__value">{{ num(r.totals.expense) | brlCurrency }}</strong>
+          <span class="rep-kpi__hint">média {{ num(r.totals.monthly_expense) | brlCurrency }}/mês</span>
+        </article>
+        <article class="card rep-kpi">
+          <span class="rep-kpi__label">Saldo do período</span>
+          <strong class="rep-kpi__value" [class.amount--income]="num(r.totals.balance) > 0" [class.amount--expense]="num(r.totals.balance) < 0">
+            {{ num(r.totals.balance) | brlCurrency }}
+          </strong>
+          <span class="rep-kpi__hint">{{ r.totals.count }} lançamentos</span>
+        </article>
+        <article class="card rep-kpi">
+          <span class="rep-kpi__label">Taxa de poupança</span>
+          <strong class="rep-kpi__value">{{ pct(r.totals.savings_rate) }}</strong>
+          <span class="rep-kpi__hint">da receita que sobrou</span>
+        </article>
+      </section>
+
+      <div class="rep-charts">
+        <section class="card">
+          <h2 class="section-title">Receitas × despesas</h2>
+          <app-month-chart [months]="r.months" [series]="flowSeries()" ariaLabel="Receitas e despesas por mês" />
+        </section>
+        <section class="card">
+          <h2 class="section-title">Saldo acumulado</h2>
+          <app-month-chart mode="line" [months]="r.months" [series]="balanceSeries()" ariaLabel="Saldo acumulado ao longo do período" />
+        </section>
+      </div>
+
+      <section class="card rep-section">
+        <div class="rep-section__head">
+          <h2 class="section-title">Mês a mês</h2>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="exportCsv()">
+            <svg lucideIcon="download" size="16"></svg> Exportar CSV
+          </button>
+        </div>
+        <div class="table-scroll">
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                <th scope="col" class="num">Receitas</th>
+                <th scope="col" class="num">Despesas</th>
+                <th scope="col" class="num">Pago</th>
+                <th scope="col" class="num">Saldo</th>
+                <th scope="col" class="num">Acumulado</th>
+                <th scope="col" class="num">Poupança</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of r.series; track m.month) {
+                <tr>
+                  <th scope="row">{{ label(m.month) }}</th>
+                  <td class="num">{{ num(m.income) | brlCurrency }}</td>
+                  <td class="num">{{ num(m.expense) | brlCurrency }}</td>
+                  <td class="num muted">{{ num(m.expense_paid) | brlCurrency }}</td>
+                  <td class="num" [class.amount--income]="num(m.balance) > 0" [class.amount--expense]="num(m.balance) < 0">{{ num(m.balance) | brlCurrency }}</td>
+                  <td class="num">{{ num(m.cumulative) | brlCurrency }}</td>
+                  <td class="num">{{ pct(m.savings_rate) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td class="num">{{ num(r.totals.income) | brlCurrency }}</td>
+                <td class="num">{{ num(r.totals.expense) | brlCurrency }}</td>
+                <td class="num"></td>
+                <td class="num">{{ num(r.totals.balance) | brlCurrency }}</td>
+                <td class="num"></td>
+                <td class="num">{{ pct(r.totals.savings_rate) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="card rep-section">
+        <div class="rep-section__head">
+          <h2 class="section-title">Categorias por mês</h2>
+          <div class="segmented" role="tablist" aria-label="Tipo">
+            <button type="button" role="tab" class="segmented__option" [class.segmented__option--active]="matrixKind() === 'expense'"
+                    [attr.aria-selected]="matrixKind() === 'expense'" (click)="matrixKind.set('expense')">Despesas</button>
+            <button type="button" role="tab" class="segmented__option" [class.segmented__option--active]="matrixKind() === 'income'"
+                    [attr.aria-selected]="matrixKind() === 'income'" (click)="matrixKind.set('income')">Receitas</button>
+          </div>
+        </div>
+
+        @if (matrix().length === 0) {
+          <p class="empty-state">Nada registrado no período.</p>
+        } @else {
+          <div class="table-scroll">
+            <table class="rep-table rep-matrix">
+              <thead>
+                <tr>
+                  <th scope="col" class="sticky">Categoria</th>
+                  @for (m of r.months; track m) { <th scope="col" class="num">{{ label(m) }}</th> }
+                  <th scope="col" class="num">Total</th>
+                  <th scope="col" class="num">Média</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of matrix(); track c.category_id) {
+                  <tr>
+                    <th scope="row" class="sticky">
+                      <span class="rep-cat">
+                        <span class="rep-cat__dot" [style.background]="c.color ?? '#94a3b8'">
+                          <svg [lucideIcon]="c.icon ?? 'tag'" size="11"></svg>
+                        </span>
+                        {{ c.name }}
+                      </span>
+                    </th>
+                    @for (v of c.values; track $index) {
+                      <td class="num rep-matrix__cell" [style.--heat]="heat(v)" [class.muted]="num(v) === 0">
+                        {{ num(v) === 0 ? '–' : (num(v) | brlCurrency) }}
+                      </td>
+                    }
+                    <td class="num"><strong>{{ num(c.total) | brlCurrency }}</strong></td>
+                    <td class="num muted">{{ num(c.monthly_average) | brlCurrency }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" class="sticky">Total</th>
+                  @for (t of matrixTotals(); track $index) { <td class="num" [class.muted]="t === 0">{{ t === 0 ? '–' : (t | brlCurrency) }}</td> }
+                  <td class="num">{{ num(matrixKind() === 'expense' ? r.totals.expense : r.totals.income) | brlCurrency }}</td>
+                  <td class="num"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

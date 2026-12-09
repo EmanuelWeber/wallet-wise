@@ -1,0 +1,164 @@
+@let p = data();
+
+<div class="page">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Planejamento</h1>
+      <p class="page__subtitle">Metas de gasto, tetos por categoria e reserva de emergência</p>
+    </div>
+    <app-month-picker />
+  </header>
+
+  @if (loading() && !p) {
+    <div class="card empty-state">Carregando…</div>
+  } @else if (p) {
+    <!-- Regra 50/30/20 -->
+    <section class="card plan-rule">
+      <div class="plan-rule__head">
+        <div>
+          <h2 class="section-title">Regra {{ p.settings.needs_pct }}/{{ p.settings.wants_pct }}/{{ p.settings.savings_pct }}</h2>
+          <p class="plan-muted">
+            @switch (p.income_basis) {
+              @case ('month') { Sobre a renda do mês: <strong>{{ p.income | brlCurrency }}</strong> }
+              @case ('average_3_months') { Sem receitas neste mês — usando a média dos últimos 3 meses: <strong>{{ p.income | brlCurrency }}</strong> }
+              @default { Lance suas receitas para calcular as metas. }
+            }
+          </p>
+        </div>
+        <button type="button" class="btn btn--secondary btn--sm" (click)="openSettings()"><svg lucideIcon="sliders-horizontal" size="16"></svg> Ajustar metas</button>
+      </div>
+
+      @if (editingSettings()) {
+        <form class="plan-settings" (ngSubmit)="saveSettings()">
+          <div class="field"><label class="field__label" for="ps-needs">Necessidades %</label>
+            <input id="ps-needs" class="input" type="number" min="0" max="100" name="needs" [ngModel]="needs()" (ngModelChange)="needs.set($event)" /></div>
+          <div class="field"><label class="field__label" for="ps-wants">Desejos %</label>
+            <input id="ps-wants" class="input" type="number" min="0" max="100" name="wants" [ngModel]="wants()" (ngModelChange)="wants.set($event)" /></div>
+          <div class="field"><label class="field__label" for="ps-savings">Poupança %</label>
+            <input id="ps-savings" class="input" type="number" min="0" max="100" name="savings" [ngModel]="savings()" (ngModelChange)="savings.set($event)" /></div>
+          <div class="field"><label class="field__label" for="ps-months">Reserva (meses)</label>
+            <input id="ps-months" class="input" type="number" min="1" max="24" name="months" [ngModel]="emergencyMonths()" (ngModelChange)="emergencyMonths.set($event)" /></div>
+          <p class="plan-settings__sum" [class.is-bad]="settingsSum() !== 100">Soma: {{ settingsSum() }}% @if (settingsSum() !== 100) { — precisa dar 100% }</p>
+          <div class="plan-settings__actions">
+            <button type="button" class="btn btn--ghost btn--sm" (click)="resetSettings()">Voltar para 50/30/20</button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="editingSettings.set(false)">Cancelar</button>
+            <button type="submit" class="btn btn--primary btn--sm" [disabled]="settingsSum() !== 100">Salvar</button>
+          </div>
+        </form>
+      }
+
+      <div class="plan-groups">
+        @for (g of p.groups; track g.group) {
+          @let b = bar(num(g.actual_amount), num(g.target_amount));
+          <div class="plan-group">
+            <div class="plan-group__top">
+              <strong>{{ g.label }} <small>meta {{ g.target_pct }}%</small></strong>
+              @if (g.status === 'off') {
+                <span class="plan-flag plan-flag--warn"><svg lucideIcon="triangle-alert" size="14"></svg> {{ g.group === 'savings' ? 'Abaixo da meta' : 'Acima da meta' }}</span>
+              } @else if (g.status === 'ok') {
+                <span class="plan-flag plan-flag--ok"><svg lucideIcon="check" size="14"></svg> Dentro da meta</span>
+              }
+            </div>
+            <div class="plan-bar" [attr.aria-label]="g.label + ': ' + (g.actual_pct ?? 0) + '% da renda, meta ' + g.target_pct + '%'">
+              <span class="plan-bar__fill plan-bar__fill--{{ g.group }}" [style.width.%]="b.fill"></span>
+              <span class="plan-bar__marker" [style.left.%]="b.marker" title="Meta"></span>
+            </div>
+            <div class="plan-group__nums">
+              <span>{{ g.actual_amount | brlCurrency }} @if (g.actual_pct !== null) { ({{ g.actual_pct }}%) }</span>
+              <span>meta {{ g.target_amount | brlCurrency }}</span>
+            </div>
+            <small class="plan-muted">{{ groupHints[g.group] }}</small>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Reserva de emergência -->
+    <section class="card plan-reserve">
+      <div class="plan-reserve__icon"><svg lucideIcon="shield-check" size="22"></svg></div>
+      <div class="plan-reserve__body">
+        <h2 class="section-title">Reserva de emergência</h2>
+        @if (num(p.emergency.monthly_cost) > 0) {
+          <p class="plan-muted">
+            Meta: {{ p.emergency.target_months }} meses do seu custo médio ({{ p.emergency.monthly_cost | brlCurrency }}/mês) =
+            <strong>{{ p.emergency.target | brlCurrency }}</strong>
+          </p>
+          <div class="plan-bar plan-bar--reserve" [attr.aria-label]="'Reserva: ' + (p.emergency.progress_pct ?? 0) + '% da meta'">
+            <span class="plan-bar__fill plan-bar__fill--savings" [style.width.%]="p.emergency.progress_pct ?? 0"></span>
+          </div>
+          <div class="plan-group__nums">
+            <span>Guardado: <strong>{{ p.emergency.current | brlCurrency }}</strong> · cobre {{ p.emergency.months_covered ?? 0 }} mês(es)</span>
+            @if (num(p.emergency.missing) > 0) { <span>Faltam {{ p.emergency.missing | brlCurrency }}</span> } @else { <span class="plan-flag plan-flag--ok">Meta atingida 🎉</span> }
+          </div>
+          <small class="plan-muted">Conta o saldo das contas do tipo Poupança e Cofrinho/investimento.</small>
+        } @else {
+          <p class="plan-muted">Ainda não há despesas suficientes para calcular seu custo mensal.</p>
+        }
+      </div>
+    </section>
+
+    <!-- Tetos por categoria -->
+    <section class="plan-cats">
+      <div class="plan-cats__head">
+        <h2 class="section-title">Tetos por categoria</h2>
+        @if (p.budget_totals.exceeded || p.budget_totals.warning) {
+          <span class="plan-muted">
+            @if (p.budget_totals.exceeded) { <span class="plan-flag plan-flag--bad"><svg lucideIcon="octagon-alert" size="14"></svg> {{ p.budget_totals.exceeded }} estourado(s)</span> }
+            @if (p.budget_totals.warning) { <span class="plan-flag plan-flag--warn"><svg lucideIcon="triangle-alert" size="14"></svg> {{ p.budget_totals.warning }} perto do limite</span> }
+          </span>
+        }
+      </div>
+      <p class="plan-muted plan-cats__hint">Defina quanto quer gastar no máximo por mês. Você recebe aviso ao chegar em 80% e ao passar de 100%.</p>
+
+      @for (block of categoriesByGroup(); track block.group) {
+        @if (block.items.length) {
+          <h3 class="plan-cats__group">{{ groupLabels[block.group] }}</h3>
+          <ul class="card plan-list">
+            @for (c of block.items; track c.id) {
+              <li class="plan-cat">
+                <span class="plan-cat__icon" [style.background]="c.color ?? '#94a3b8'"><svg [lucideIcon]="c.icon ?? 'tag'" size="16"></svg></span>
+                <div class="plan-cat__body">
+                  <div class="plan-cat__top">
+                    <strong>{{ c.name }}</strong>
+                    <span>
+                      {{ c.spent | brlCurrency }}
+                      @if (c.limit) { <small>de {{ c.limit | brlCurrency }}</small> }
+                    </span>
+                  </div>
+                  @if (c.limit) {
+                    <div class="plan-bar plan-bar--thin">
+                      <span class="plan-bar__fill plan-bar__fill--{{ c.status }}" [style.width.%]="(c.used_pct ?? 0) > 100 ? 100 : c.used_pct"></span>
+                    </div>
+                    <small class="plan-cat__status plan-cat__status--{{ c.status }}">
+                      @switch (c.status) {
+                        @case ('exceeded') { <svg lucideIcon="octagon-alert" size="13"></svg> Passou {{ -num(c.remaining) | brlCurrency }} do teto ({{ c.used_pct }}%) }
+                        @case ('warning') { <svg lucideIcon="triangle-alert" size="13"></svg> {{ c.used_pct }}% usado — restam {{ c.remaining | brlCurrency }} }
+                        @default { {{ c.used_pct }}% usado — restam {{ c.remaining | brlCurrency }} }
+                      }
+                    </small>
+                  }
+                  @if (editingLimit() === c.id) {
+                    <form class="plan-cat__edit" (ngSubmit)="saveLimit(c)">
+                      <input class="input" name="limit" appBrlInput inputmode="decimal" [attr.aria-label]="'Teto mensal de ' + c.name" [ngModel]="limitValue()" (ngModelChange)="limitValue.set($event)" />
+                      <button type="submit" class="btn btn--primary btn--sm">Salvar</button>
+                      <button type="button" class="btn btn--ghost btn--sm" (click)="editingLimit.set(null)">Cancelar</button>
+                    </form>
+                    <small class="plan-muted">Deixe R$ 0,00 para remover o teto.</small>
+                  }
+                </div>
+                <div class="plan-cat__actions">
+                  <select class="input" [attr.aria-label]="'Grupo de ' + c.name" [ngModel]="c.group" (ngModelChange)="changeGroup(c, $event)">
+                    @for (g of groupKeys; track g) { <option [ngValue]="g">{{ groupLabels[g] }}</option> }
+                  </select>
+                  @if (editingLimit() !== c.id) {
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="startLimit(c)">{{ c.limit ? 'Editar teto' : 'Definir teto' }}</button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  }
+</div>

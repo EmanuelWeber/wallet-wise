@@ -1,0 +1,148 @@
+@let r = report();
+
+<div class="page">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Distribuição</h1>
+      <p class="page__subtitle">Para onde vai — e de onde vem — o seu dinheiro</p>
+    </div>
+    <app-period-picker [(length)]="length" />
+  </header>
+
+  <div class="segmented dist-kind" role="tablist" aria-label="Tipo">
+    <button type="button" role="tab" class="segmented__option" [class.segmented__option--active]="isExpense()"
+            [attr.aria-selected]="isExpense()" (click)="kind.set('expense')">Despesas</button>
+    <button type="button" role="tab" class="segmented__option" [class.segmented__option--active]="!isExpense()"
+            [attr.aria-selected]="!isExpense()" (click)="kind.set('income')">Receitas</button>
+  </div>
+
+  @if (!r && loading()) {
+    <p class="empty-state">Carregando…</p>
+  } @else if (r) {
+    <section class="dist-kpis" [class.is-loading]="loading()">
+      <article class="card dist-kpi">
+        <span class="dist-kpi__label">Total {{ isExpense() ? 'gasto' : 'recebido' }}</span>
+        <strong class="dist-kpi__value">{{ num(r.total) | brlCurrency }}</strong>
+        <span class="dist-kpi__hint">
+          <span class="change" [class]="changeClass(r.change)">
+            @if (r.change !== null && r.change !== 0) {
+              <svg [lucideIcon]="r.change > 0 ? 'trending-up' : 'trending-down'" size="14"></svg>
+            }
+            {{ changeLabel(r.change) }}
+          </span>
+          vs. período anterior ({{ num(r.previous_total) | brlCurrency }})
+        </span>
+      </article>
+      <article class="card dist-kpi">
+        <span class="dist-kpi__label">Média mensal</span>
+        <strong class="dist-kpi__value">{{ num(r.monthly_average) | brlCurrency }}</strong>
+        <span class="dist-kpi__hint">em {{ r.months }} {{ r.months === 1 ? 'mês' : 'meses' }}</span>
+      </article>
+      <article class="card dist-kpi">
+        <span class="dist-kpi__label">Maior categoria</span>
+        @if (r.by_category[0]; as top) {
+          <strong class="dist-kpi__value dist-kpi__value--sm">{{ top.name }}</strong>
+          <span class="dist-kpi__hint">{{ pct(top.share) }} do total · {{ num(top.total) | brlCurrency }}</span>
+        } @else {
+          <strong class="dist-kpi__value dist-kpi__value--sm">—</strong>
+        }
+      </article>
+    </section>
+
+    @if (r.by_category.length === 0) {
+      <section class="card">
+        <p class="empty-state">Nenhuma {{ isExpense() ? 'despesa' : 'receita' }} no período.</p>
+      </section>
+    } @else {
+      <section class="card" [class.is-loading]="loading()">
+        <h2 class="section-title">Por categoria</h2>
+
+        <div class="dist-stack" role="img" [attr.aria-label]="'Participação de cada categoria no total'">
+          @for (c of r.by_category; track key(c.category_id)) {
+            <span class="dist-stack__seg"
+                  [style.flex-grow]="c.share"
+                  [style.background]="color(c.color)"
+                  [class.is-dim]="active() !== null && active() !== key(c.category_id)"
+                  [attr.title]="c.name + ': ' + pct(c.share)"
+                  (mouseenter)="active.set(key(c.category_id))" (mouseleave)="active.set(null)"></span>
+          }
+        </div>
+
+        <table class="dist-table">
+          <thead>
+            <tr>
+              <th scope="col">Categoria</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col" class="num">%</th>
+              @if (r.months > 1) { <th scope="col" class="num hide-sm">Média/mês</th> }
+              <th scope="col" class="num hide-sm">Anterior</th>
+              <th scope="col" class="num">Variação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of r.by_category; track key(c.category_id)) {
+              <tr [class.is-active]="active() === key(c.category_id)"
+                  (mouseenter)="active.set(key(c.category_id))" (mouseleave)="active.set(null)">
+                <th scope="row">
+                  <span class="dist-cat">
+                    <span class="dist-cat__dot" [style.background]="color(c.color)">
+                      <svg [lucideIcon]="c.icon ?? 'tag'" size="12"></svg>
+                    </span>
+                    <span>{{ c.name }} <small class="dist-cat__count">{{ c.count }}×</small></span>
+                  </span>
+                  <span class="dist-share" aria-hidden="true">
+                    <span class="dist-share__fill" [style.width.%]="c.share" [style.background]="color(c.color)"></span>
+                  </span>
+                </th>
+                <td class="num"><strong>{{ num(c.total) | brlCurrency }}</strong></td>
+                <td class="num">{{ pct(c.share) }}</td>
+                @if (r.months > 1) { <td class="num hide-sm">{{ num(c.monthly_average) | brlCurrency }}</td> }
+                <td class="num hide-sm muted">{{ num(c.previous_total) | brlCurrency }}</td>
+                <td class="num">
+                  <span class="change" [class]="changeClass(c.change)">{{ changeLabel(c.change) }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <div class="dist-grid">
+        <section class="card" [class.is-loading]="loading()">
+          <h2 class="section-title">Por conta</h2>
+          <ul class="dist-bars">
+            @for (a of r.by_account; track a.account_id) {
+              <li>
+                <div class="dist-bars__row">
+                  <span>{{ a.name }}</span>
+                  <span><strong>{{ num(a.total) | brlCurrency }}</strong><span class="muted">&nbsp;· {{ pct(a.share) }}</span></span>
+                </div>
+                <div class="dist-bars__track">
+                  <div class="dist-bars__fill" [style.width.%]="(num(a.total) / maxAccount()) * 100"></div>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="card" [class.is-loading]="loading()">
+          <h2 class="section-title">Maiores {{ isExpense() ? 'gastos' : 'entradas' }}</h2>
+          <ol class="dist-top">
+            @for (t of r.top; track t.id) {
+              <li class="dist-top__item">
+                <span class="dist-cat__dot" [style.background]="color(t.category?.color ?? null)">
+                  <svg [lucideIcon]="t.category?.icon ?? 'tag'" size="12"></svg>
+                </span>
+                <span class="dist-top__desc">
+                  {{ t.description }}
+                  <small class="muted">{{ shortDate(t.date) }} · {{ t.category?.name ?? 'Sem categoria' }}</small>
+                </span>
+                <strong [class]="isExpense() ? 'amount--expense' : 'amount--income'">{{ num(t.amount) | brlCurrency }}</strong>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+    }
+  }
+</div>
