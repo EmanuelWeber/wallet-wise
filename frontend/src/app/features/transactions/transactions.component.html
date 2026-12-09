@@ -1,0 +1,199 @@
+@let t = totals();
+
+<div class="page">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Lançamentos</h1>
+      <p class="page__subtitle">Despesas e receitas do mês</p>
+    </div>
+    <app-month-picker />
+  </header>
+
+  <section class="tx-totals">
+    <div class="tx-totals__item">
+      <span class="tx-totals__label">Receitas</span>
+      <strong class="amount--income">{{ t.income | brlCurrency }}</strong>
+    </div>
+    <div class="tx-totals__item">
+      <span class="tx-totals__label">Despesas</span>
+      <strong class="amount--expense">{{ t.expense | brlCurrency }}</strong>
+    </div>
+    <div class="tx-totals__item">
+      <span class="tx-totals__label">Saldo</span>
+      <strong [class.amount--income]="t.balance >= 0" [class.amount--expense]="t.balance < 0">{{ t.balance | brlCurrency }}</strong>
+    </div>
+    @if (thirdParty().total > 0) {
+      <button type="button" class="tx-totals__item tx-totals__item--third" (click)="thirdPartyFilter.set(!thirdPartyFilter())"
+              [attr.aria-pressed]="thirdPartyFilter()" title="Mostrar só gastos de terceiros">
+        <span class="tx-totals__label"><svg lucideIcon="users" size="13"></svg> Terceiros</span>
+        <strong>{{ thirdParty().total | brlCurrency }}</strong>
+        @if (thirdParty().pending > 0) { <span class="tx-totals__sub">a devolver {{ thirdParty().pending | brlCurrency }}</span> }
+        @else { <span class="tx-totals__sub">tudo devolvido</span> }
+      </button>
+    }
+  </section>
+
+  <div class="tx-toolbar">
+    <div class="segmented" role="tablist" aria-label="Filtrar por tipo">
+      <button type="button" class="segmented__option" [class.segmented__option--active]="kindFilter() === null" (click)="setKindFilter(null)">Todos</button>
+      <button type="button" class="segmented__option" [class.segmented__option--active]="kindFilter() === 'expense'" (click)="setKindFilter('expense')">Despesas</button>
+      <button type="button" class="segmented__option" [class.segmented__option--active]="kindFilter() === 'income'" (click)="setKindFilter('income')">Receitas</button>
+    </div>
+
+    <select class="input tx-toolbar__select" aria-label="Filtrar por categoria" [value]="categoryFilter() ?? ''" (change)="categoryFilter.set($any($event.target).value ? +$any($event.target).value : null)">
+      <option value="">Todas as categorias</option>
+      @for (c of filterCategories(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select>
+
+    <select class="input tx-toolbar__select" aria-label="Filtrar por conta" [value]="accountFilter() ?? ''" (change)="accountFilter.set($any($event.target).value ? +$any($event.target).value : null)">
+      <option value="">Todas as contas</option>
+      @for (a of accounts.accounts(); track a.id) {
+        <option [value]="a.id">{{ a.name }}</option>
+      }
+    </select>
+
+    <app-switch [checked]="thirdPartyFilter()" (checkedChange)="thirdPartyFilter.set($event)">Só de terceiros</app-switch>
+
+    <div class="tx-toolbar__actions">
+      <button type="button" class="btn btn--secondary" (click)="editingTransfer.set(null)" title="Transferir entre contas">
+        <svg lucideIcon="arrow-left-right" size="18"></svg> Transferir
+      </button>
+      <button type="button" class="btn btn--secondary" (click)="openNew('income')">
+        <svg lucideIcon="circle-arrow-up" size="18"></svg> Receita
+      </button>
+      <button type="button" class="btn btn--primary" (click)="openNew('expense')">
+        <svg lucideIcon="plus" size="18"></svg> Despesa
+      </button>
+    </div>
+  </div>
+
+  @if (loading() && items().length === 0) {
+    <p class="empty-state">Carregando…</p>
+  } @else if (groups().length === 0) {
+    <div class="card empty-state">
+      <p>Nenhum lançamento em {{ month.label() }}.</p>
+      <button type="button" class="btn btn--primary tx-empty__cta" (click)="openNew('expense')">Adicionar o primeiro</button>
+    </div>
+  } @else {
+    @for (group of groups(); track group.date) {
+      <section class="tx-day">
+        <h2 class="tx-day__label">{{ group.label }}</h2>
+        <ul class="card tx-list">
+          @for (tx of group.items; track tx.id) {
+            <li class="tx-item" [class.tx-item--pending]="!tx.paid">
+              <button
+                type="button"
+                class="tx-item__check"
+                [class.tx-item__check--done]="tx.paid"
+                (click)="togglePaid(tx)"
+                [attr.aria-label]="tx.paid ? 'Marcar como pendente' : (tx.kind === 'income' ? 'Marcar como recebido' : 'Marcar como pago')"
+                [attr.aria-pressed]="tx.paid"
+              >
+                @if (tx.paid) { <svg lucideIcon="check" size="14"></svg> }
+              </button>
+
+              <span class="tx-item__icon" [style.background]="tx.category?.color ?? '#94a3b8'">
+                <svg [lucideIcon]="icon(tx)" size="16"></svg>
+              </span>
+
+              <button type="button" class="tx-item__body" (click)="editing.set(tx)">
+                <span class="tx-item__title">
+                  {{ tx.description }}
+                  @if (tx.installment) { <span class="badge">{{ tx.installment.number }}/{{ tx.installment.total }}</span> }
+                  @if (tx.recurrence_id) { <svg lucideIcon="repeat" size="14" class="tx-item__repeat" aria-label="Recorrente"></svg> }
+                </span>
+                <span class="tx-item__meta">
+                  {{ tx.category?.name ?? 'Sem categoria' }} · {{ tx.account?.name ?? 'sem conta' }}
+                  @if (tx.third_party) {
+                    · <span class="tx-item__third" [class.tx-item__third--done]="tx.reimbursed">
+                      <svg lucideIcon="users" size="11"></svg> {{ tx.third_party_name || 'terceiro' }}{{ tx.reimbursed ? ' · devolvido' : ' · a devolver' }}
+                    </span>
+                  }
+                  @if (!invoiceOf(tx) && !tx.paid) { · <span class="tx-item__pending">{{ tx.kind === 'income' ? 'a receber' : 'a pagar' }}</span> }
+                </span>
+              </button>
+              @if (invoiceOf(tx); as inv) {
+                <a class="tx-item__invoice" [routerLink]="['/accounts', inv.accountId, 'invoices']" [queryParams]="{ month: inv.month }"
+                   [title]="'Ver a ' + inv.label">
+                  <svg lucideIcon="receipt" size="12"></svg> {{ inv.label }}
+                </a>
+              }
+
+              <span class="tx-item__amount" [class.amount--income]="tx.kind === 'income'" [class.amount--expense]="tx.kind === 'expense'">
+                {{ tx.kind === 'expense' ? '−' : '+' }} {{ tx.amount | brlCurrency }}
+              </span>
+
+              <button type="button" class="icon-btn icon-btn--danger" (click)="deleting.set(tx)" aria-label="Excluir lançamento">
+                <svg lucideIcon="trash-2" size="16"></svg>
+              </button>
+            </li>
+          }
+          @for (inv of group.invoices; track inv.account_id) {
+            <li class="tx-item tx-item--bill" [class.tx-item--pending]="inv.status !== 'paid'">
+              <span class="tx-item__check tx-item__check--placeholder" [class.tx-item__check--done]="inv.status === 'paid'" aria-hidden="true">
+                @if (inv.status === 'paid') { <svg lucideIcon="check" size="14"></svg> }
+              </span>
+              <span class="tx-item__icon" [style.background]="inv.account.color ?? '#64748b'">
+                <svg lucideIcon="credit-card" size="16"></svg>
+              </span>
+              <a class="tx-item__body" [routerLink]="['/accounts', inv.account_id, 'invoices']" [queryParams]="{ month: inv.month }">
+                <span class="tx-item__title">
+                  Vencimento da fatura {{ inv.account.name }}
+                  <span class="badge tx-item__status tx-item__status--{{ inv.status }}">{{ invoiceStatus(inv.status) }}</span>
+                </span>
+                <span class="tx-item__meta">
+                  {{ inv.count }} compra{{ inv.count === 1 ? '' : 's' }} · já contadas nas despesas
+                  @if (inv.status !== 'paid') { · <span class="tx-item__pending">falta pagar {{ +inv.remaining | brlCurrency }}</span> }
+                </span>
+              </a>
+              <span class="tx-item__amount tx-item__amount--neutral">{{ +inv.total | brlCurrency }}</span>
+              <span class="icon-btn tx-item__spacer" aria-hidden="true"></span>
+            </li>
+          }
+          @for (tr of group.transfers; track tr.id) {
+            <li class="tx-item tx-item--transfer">
+              <span class="tx-item__check tx-item__check--placeholder" aria-hidden="true"></span>
+              <span class="tx-item__icon tx-item__icon--transfer">
+                <svg [lucideIcon]="tr.invoice_month ? 'receipt' : 'arrow-left-right'" size="16"></svg>
+              </span>
+              <button type="button" class="tx-item__body" (click)="editingTransfer.set(tr)">
+                <span class="tx-item__title">{{ tr.description || (tr.invoice_month ? 'Pagamento de fatura' : 'Transferência') }}</span>
+                <span class="tx-item__meta">{{ tr.from_account?.name ?? accountName(tr.from_account_id) }} → {{ tr.to_account?.name ?? accountName(tr.to_account_id) }} · não entra nos totais</span>
+              </button>
+              <span class="tx-item__amount tx-item__amount--neutral">{{ tr.amount | brlCurrency }}</span>
+              <span class="icon-btn tx-item__spacer" aria-hidden="true"></span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+@if (editing() !== undefined) {
+  <app-transaction-form
+    [transaction]="editing() ?? null"
+    [defaultKind]="newKind()"
+    [defaultDate]="month.defaultDate()"
+    (saved)="onSaved()"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (editingTransfer() !== undefined) {
+  <app-transfer-dialog [transfer]="editingTransfer() ?? null" (saved)="onTransferSaved()" (closed)="editingTransfer.set(undefined)" />
+}
+
+@if (deleting(); as tx) {
+  <app-scope-dialog
+    title="Excluir lançamento"
+    [message]="'Excluir “' + tx.description + '”?'"
+    confirmLabel="Excluir"
+    [danger]="true"
+    [grouped]="isGrouped(tx)"
+    (confirm)="confirmDelete($event)"
+    (cancel)="deleting.set(null)"
+  />
+}

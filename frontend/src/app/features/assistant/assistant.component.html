@@ -1,0 +1,60 @@
+<div class="page page--narrow">
+  <header class="page__header">
+    <div class="ast-title">
+      <span class="ast-avatar"><svg lucideIcon="sparkles" size="20"></svg></span>
+      <div>
+        <h1 class="page__title">Assistente Wise</h1>
+        <p class="page__subtitle">Dicas automáticas a partir dos seus lançamentos, contas e metas.</p>
+      </div>
+    </div>
+    <app-month-picker />
+  </header>
+
+  @if (loading() && !report()) {
+    <p class="empty-state">Analisando seu mês…</p>
+  } @else if (failed()) {
+    <div class="card empty-state">
+      <p>Não consegui analisar seus dados agora.</p>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="load()">Tentar de novo</button>
+    </div>
+  } @else if (report(); as r) {
+    <section class="card ast-hero" aria-live="polite">
+      <p class="ast-hero__greeting">{{ r.greeting }}</p>
+      <p class="ast-hero__headline">{{ r.headline }}</p>
+    </section>
+
+    @for (section of sections(); track section.title) {
+      <section class="ast-section">
+        <h2 class="section-title">{{ section.title }}</h2>
+        <ul class="ast-insights">
+          @for (i of section.items; track i.id) {
+            <li class="card ast-insight ast-insight--{{ i.severity }}">
+              <span class="ast-insight__icon"><svg [lucideIcon]="i.icon" size="18"></svg></span>
+              <div>
+                <strong>{{ i.title }}</strong>
+                <p>{{ i.message }}</p>
+                @if (i.action) { <a [routerLink]="i.action.route" class="ast-insight__action">{{ i.action.label }} →</a> }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (tips().length) {
+      <section class="ast-section">
+        <h2 class="section-title">Dicas para você</h2>
+        <div class="ast-tips">
+          @for (t of tips(); track t.key) {
+            <article class="card ast-tip">
+              <h3 class="ast-tip__title"><svg [lucideIcon]="t.icon" size="16"></svg> {{ t.title }}</h3>
+              <p>{{ t.text }}</p>
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  <p class="ast-note"><svg lucideIcon="lock" size="14"></svg> As análises são feitas por regras no próprio Wallet Wise — seus dados não são enviados a nenhum serviço de IA.</p>
+</div>

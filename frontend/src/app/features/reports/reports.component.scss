@@ -1,0 +1,147 @@
+.is-loading {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.muted {
+  color: var(--c-text-muted);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+}
+
+.rep-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.rep-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--c-text-muted);
+  }
+
+  &__value {
+    font-size: clamp(1.05rem, 4.6vw, 1.45rem);
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__hint {
+    font-size: 0.8125rem;
+    color: var(--c-text-muted);
+  }
+}
+
+.rep-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1rem;
+}
+
+.rep-section {
+  margin-top: 1rem;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+
+    .section-title {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 -0.25rem;
+}
+
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 0.5rem 0.6rem;
+    text-align: left;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--c-text-muted);
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  tbody tr + tr {
+    border-top: 1px solid var(--c-border);
+  }
+
+  tfoot th,
+  tfoot td {
+    font-weight: 700;
+    border-top: 2px solid var(--c-border-strong);
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sticky {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--c-surface);
+  }
+}
+
+/* Sombreamento sequencial de um só tom; o valor sempre aparece escrito. */
+.rep-matrix__cell {
+  background: rgba(37, 125, 224, var(--heat, 0));
+}
+
+.rep-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  &__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 999px;
+    color: #fff;
+  }
+}

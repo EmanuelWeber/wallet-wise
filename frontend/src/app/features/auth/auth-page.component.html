@@ -1,0 +1,67 @@
+@let err = errors();
+
+<div class="auth">
+  <div class="auth__brand">
+    <img class="auth__mascot" src="favicon.svg" width="72" height="72" alt="" />
+    <span class="auth__logo">Wallet Wise</span>
+    <p class="auth__tagline">Controle seus gastos de forma simples e inteligente.</p>
+  </div>
+
+  <form class="card auth__card" (ngSubmit)="submit()">
+    <h1 class="auth__title">{{ isRegister() ? 'Criar conta' : 'Entrar' }}</h1>
+
+    @if (isRegister()) {
+      <div class="field">
+        <label class="field__label" for="auth-name">Nome</label>
+        <input id="auth-name" class="input" [class.input--invalid]="err['name']" name="name" autocomplete="name" [ngModel]="name()" (ngModelChange)="name.set($event)" required />
+        @if (err['name']) { <span class="field__error">{{ err['name'] }}</span> }
+      </div>
+    }
+
+    <div class="field">
+      <label class="field__label" for="auth-email">E-mail</label>
+      <input id="auth-email" class="input" [class.input--invalid]="err['email']" type="email" name="email" autocomplete="email" [ngModel]="email()" (ngModelChange)="email.set($event)" required />
+      @if (err['email']) { <span class="field__error">{{ err['email'] }}</span> }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="auth-password">Senha</label>
+      <input
+        id="auth-password"
+        class="input"
+        [class.input--invalid]="err['password']"
+        type="password"
+        name="password"
+        [attr.autocomplete]="isRegister() ? 'new-password' : 'current-password'"
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+        required
+      />
+      @if (err['password']) { <span class="field__error">{{ err['password'] }}</span> }
+      @if (isRegister()) {
+        <span class="field__hint">Mínimo de 8 caracteres, com letras e números.</span>
+      } @else {
+        <a routerLink="/forgot-password" class="auth__forgot">Esqueci minha senha</a>
+      }
+    </div>
+
+    @if (isRegister()) {
+      <div class="field">
+        <label class="field__label" for="auth-password2">Confirme a senha</label>
+        <input id="auth-password2" class="input" type="password" name="password_confirmation" autocomplete="new-password" [ngModel]="passwordConfirmation()" (ngModelChange)="passwordConfirmation.set($event)" required />
+      </div>
+    }
+
+    <button type="submit" class="btn btn--primary btn--block" [disabled]="submitting()">
+      {{ submitting() ? 'Aguarde…' : isRegister() ? 'Criar conta' : 'Entrar' }}
+    </button>
+
+    <p class="auth__switch">
+      @if (isRegister()) {
+        Já tem conta? <a routerLink="/login">Entrar</a>
+      } @else {
+        Novo por aqui? <a routerLink="/register">Criar conta</a>
+      }
+    </p>
+  </form>
+</div>

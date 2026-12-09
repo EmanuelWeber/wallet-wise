@@ -1,0 +1,160 @@
+@let s = summary();
+
+<div class="page">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Olá{{ firstName() ? ', ' + firstName() : '' }}!</h1>
+      <p class="page__subtitle">Seu resumo de {{ month.label() }}</p>
+    </div>
+    <app-month-picker />
+  </header>
+
+  @if (!s && loading()) {
+    <p class="empty-state">Carregando…</p>
+  } @else if (s) {
+    <section class="dash-cards">
+      <article class="dash-card dash-card--balance" [class.dash-card--negative]="balance() < 0">
+        <span class="dash-card__label">Saldo do mês</span>
+        <strong class="dash-card__value">{{ balance() | brlCurrency }}</strong>
+        <span class="dash-card__hint">{{ s.count }} lançamento{{ s.count === 1 ? '' : 's' }}</span>
+      </article>
+      <article class="dash-card">
+        <span class="dash-card__label"><svg lucideIcon="circle-arrow-up" size="16" class="amount--income"></svg> Receitas</span>
+        <strong class="dash-card__value amount--income">{{ num(s.income.total) | brlCurrency }}</strong>
+        <span class="dash-card__hint">{{ num(s.income.pending) | brlCurrency }} a receber</span>
+      </article>
+      <article class="dash-card">
+        <span class="dash-card__label"><svg lucideIcon="circle-arrow-down" size="16" class="amount--expense"></svg> Despesas</span>
+        <strong class="dash-card__value amount--expense">{{ num(s.expense.total) | brlCurrency }}</strong>
+        <span class="dash-card__hint">{{ num(s.expense.pending) | brlCurrency }} a pagar</span>
+      </article>
+    </section>
+
+    @if (assistant(); as a) {
+      <section class="card dash-wise" aria-label="Assistente Wise">
+        <div class="dash-wise__head">
+          <span class="dash-wise__avatar"><svg lucideIcon="sparkles" size="16"></svg></span>
+          <p class="dash-wise__headline"><strong>Wise:</strong> {{ a.headline }}</p>
+        </div>
+        @if (topInsights().length) {
+          <ul class="dash-wise__list">
+            @for (i of topInsights(); track i.id) {
+              <li class="dash-wise__item dash-wise__item--{{ i.severity }}">
+                <svg [lucideIcon]="i.icon" size="16"></svg>
+                <span><strong>{{ i.title }}</strong> {{ i.message }}</span>
+                @if (i.action) { <a [routerLink]="i.action.route">{{ i.action.label }}</a> }
+              </li>
+            }
+          </ul>
+        }
+        <a routerLink="/assistant" class="dash-wise__more">Ver todas as dicas →</a>
+      </section>
+    }
+
+    <div class="dash-grid">
+      <section class="card">
+        <h2 class="section-title">Gastos por categoria</h2>
+        @if (s.by_category.length === 0) {
+          <p class="empty-state">Nenhuma despesa neste mês.</p>
+        } @else {
+          <ul class="dash-bars">
+            @for (c of s.by_category; track c.category_id) {
+              <li class="dash-bars__item">
+                <div class="dash-bars__row">
+                  <span class="dash-bars__name">
+                    <span class="dash-bars__dot" [style.background]="c.color ?? '#94a3b8'">
+                      <svg [lucideIcon]="c.icon ?? 'tag'" size="12"></svg>
+                    </span>
+                    {{ c.name }}
+                  </span>
+                  <strong>{{ num(c.total) | brlCurrency }}</strong>
+                </div>
+                <div class="dash-bars__track">
+                  <div class="dash-bars__fill" [style.width.%]="barWidth(c.total)" [style.background]="c.color ?? '#94a3b8'"></div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card">
+        <div class="dash-section-head">
+          <h2 class="section-title">Contas a pagar</h2>
+          @if (bills().length) { <span class="badge">{{ pendingTotal() | brlCurrency }}</span> }
+        </div>
+        @if (bills().length === 0) {
+          <p class="empty-state">Tudo pago por aqui. 🎉</p>
+        } @else {
+          <ul class="dash-pending">
+            @for (b of visibleBills(); track b.key) {
+              <li class="dash-pending__item" [class.dash-pending__item--invoice]="b.invoice">
+                <span class="dash-pending__date">{{ shortDate(b.date) }}</span>
+                <span class="dash-pending__desc">
+                  @if (b.invoice; as inv) {
+                    <a [routerLink]="['/accounts', inv.accountId, 'invoices']" [queryParams]="{ month: inv.month }">
+                      <svg lucideIcon="credit-card" size="14"></svg> {{ b.title }}
+                    </a>
+                    <span class="badge dash-pending__status dash-pending__status--{{ inv.status }}">{{ invoiceStatus(inv.status) }}</span>
+                  } @else {
+                    {{ b.title }}
+                    @if (b.installment) { <span class="badge">{{ b.installment.number }}/{{ b.installment.total }}</span> }
+                  }
+                </span>
+                <strong class="amount--expense">{{ b.amount | brlCurrency }}</strong>
+              </li>
+            }
+          </ul>
+          @if (bills().length > visibleBills().length) {
+            <p class="dash-pending__more">e mais {{ bills().length - visibleBills().length }}…</p>
+          }
+        }
+        <a routerLink="/transactions" class="btn btn--ghost btn--sm dash-link">Ver lançamentos →</a>
+      </section>
+
+      @if (num(s.third_party.total) > 0) {
+        <section class="card">
+          <div class="dash-section-head">
+            <h2 class="section-title">Gastos de terceiros</h2>
+            @if (num(s.third_party.pending) > 0) { <span class="badge">a devolver {{ num(s.third_party.pending) | brlCurrency }}</span> }
+          </div>
+          <p class="dash-third__hint">Não entram nos seus gastos do mês.</p>
+          <ul class="dash-pending">
+            @for (p of s.third_party.people; track p.name) {
+              <li class="dash-pending__item">
+                <span class="dash-pending__date"><svg lucideIcon="users" size="14"></svg></span>
+                <span class="dash-pending__desc">
+                  {{ p.name }}
+                  <span class="badge">{{ p.count }}</span>
+                </span>
+                @if (num(p.pending) > 0) {
+                  <strong class="amount--expense">{{ num(p.pending) | brlCurrency }}</strong>
+                } @else {
+                  <span class="dash-third__done">devolvido</span>
+                }
+              </li>
+            }
+          </ul>
+          <a routerLink="/transactions" [queryParams]="{ third_party: 1 }" class="btn btn--ghost btn--sm dash-link">Ver gastos de terceiros →</a>
+        </section>
+      }
+
+      @if (s.by_account.length) {
+        <section class="card dash-accounts-card">
+          <h2 class="section-title">Por conta</h2>
+          <ul class="dash-accounts">
+            @for (a of s.by_account; track a.account_id) {
+              <li class="dash-accounts__item">
+                <span>{{ a.name }}</span>
+                <span class="dash-accounts__values">
+                  @if (num(a.income) > 0) { <span class="amount--income">+{{ num(a.income) | brlCurrency }}</span> }
+                  @if (num(a.expense) > 0) { <span class="amount--expense">−{{ num(a.expense) | brlCurrency }}</span> }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</div>

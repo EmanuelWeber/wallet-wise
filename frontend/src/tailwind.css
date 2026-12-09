@@ -1,0 +1,2 @@
+/* Tailwind (reset/preflight). Fica em CSS puro: no Sass, `@import` está obsoleto. */
+@import "tailwindcss";

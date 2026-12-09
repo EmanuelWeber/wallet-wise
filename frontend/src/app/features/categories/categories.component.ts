@@ -1,79 +1,95 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { LucideDynamicIcon } from '@lucide/angular';
-import type { CostType } from '../../shared/services/cost-types.service';
-import { CostTypesService } from '../../shared/services/cost-types.service';
-import { take } from 'rxjs';
+import { CATEGORY_COLOR_CHOICES, CATEGORY_ICON_CHOICES } from '../../app.icons';
+import type { Category, Kind } from '../../core/api/models';
+import { fieldErrors } from '../../core/http/api-errors';
+import { ToastService } from '../../core/toast/toast.service';
+import { ScopeDialogComponent } from '../../shared/components/scope-dialog.component';
+import { CategoriesService } from '../../shared/services/categories.service';
+
+interface Draft {
+  id: number | null;
+  name: string;
+  icon: string;
+  color: string;
+}
 
 @Component({
   selector: 'app-categories',
-  standalone: true,
-  imports: [FormsModule, LucideDynamicIcon],
+  imports: [NgTemplateOutlet, LucideDynamicIcon, ScopeDialogComponent],
   templateUrl: './categories.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './categories.component.scss',
 })
 export class CategoriesComponent {
-  private costTypesService = inject(CostTypesService);
+  private service = inject(CategoriesService);
+  private toast = inject(ToastService);
 
-  readonly types = this.costTypesService.types;
-  newNome = signal('');
-  editingId = signal<number | null>(null);
-  editingNome = signal('');
-  errorMessage = signal<string | null>(null);
+  readonly icons = CATEGORY_ICON_CHOICES;
+  readonly colors = CATEGORY_COLOR_CHOICES;
 
-  getIconSlug(type: CostType): string {
-    return type.icon ?? 'tag';
+  readonly kind = signal<Kind>('expense');
+  readonly list = computed(() => (this.kind() === 'income' ? this.service.income() : this.service.expense()));
+  /** Rascunho do editor: id null = nova categoria; undefined = editor fechado. */
+  readonly draft = signal<Draft | undefined>(undefined);
+  readonly error = signal<string | null>(null);
+  readonly saving = signal(false);
+  readonly deleting = signal<Category | null>(null);
+
+  constructor() {
+    this.service.load(true);
   }
 
-  addCategory(): void {
-    const nome = this.newNome().trim();
-    if (!nome) return;
-    this.errorMessage.set(null);
-    this.costTypesService.adicionarTipo(nome).pipe(take(1)).subscribe({
-      next: () => this.newNome.set(''),
-      error: (err) =>
-        this.errorMessage.set(err?.error?.message ?? 'Não foi possível adicionar a categoria.'),
-    });
+  setKind(kind: Kind): void {
+    this.kind.set(kind);
+    this.draft.set(undefined);
   }
 
-  startEdit(type: CostType): void {
-    this.editingId.set(type.id);
-    this.editingNome.set(type.nome);
-    this.errorMessage.set(null);
+  startNew(): void {
+    this.error.set(null);
+    this.draft.set({ id: null, name: '', icon: 'tag', color: this.colors[8] });
   }
 
-  saveEdit(): void {
-    const id = this.editingId();
-    const nome = this.editingNome().trim();
-    if (id == null || !nome) {
-      this.cancelEdit();
+  startEdit(c: Category): void {
+    this.error.set(null);
+    this.draft.set({ id: c.id, name: c.name, icon: c.icon ?? 'tag', color: c.color ?? this.colors[12] });
+  }
+
+  patchDraft(changes: Partial<Draft>): void {
+    this.draft.update((d) => (d ? { ...d, ...changes } : d));
+  }
+
+  save(): void {
+    const d = this.draft();
+    if (!d || this.saving()) return;
+    const name = d.name.trim();
+    if (!name) {
+      this.error.set('Informe o nome.');
       return;
     }
-    this.errorMessage.set(null);
-    this.costTypesService.atualizarTipo(id, { nome }).pipe(take(1)).subscribe({
+
+    this.saving.set(true);
+    const input = { name, icon: d.icon, color: d.color };
+    const request = d.id === null ? this.service.create({ ...input, kind: this.kind() }) : this.service.update(d.id, input);
+
+    request.subscribe({
       next: () => {
-        this.editingId.set(null);
-        this.editingNome.set('');
+        this.saving.set(false);
+        this.draft.set(undefined);
+        this.toast.success(d.id === null ? 'Categoria criada.' : 'Categoria atualizada.');
       },
-      error: (err) =>
-        this.errorMessage.set(err?.error?.message ?? 'Não foi possível alterar a categoria.'),
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(fieldErrors(err)['name'] ?? null);
+      },
     });
   }
 
-  cancelEdit(): void {
-    this.editingId.set(null);
-    this.editingNome.set('');
-    this.errorMessage.set(null);
-  }
-
-  removeCategory(type: CostType): void {
-    if (type.is_system) return;
-    if (!confirm(`Remover a categoria "${type.nome}"?`)) return;
-    this.errorMessage.set(null);
-    this.costTypesService.removerTipo(type.id).pipe(take(1)).subscribe({
-      error: (err) =>
-        this.errorMessage.set(err?.error?.message ?? 'Não foi possível remover a categoria.'),
-    });
+  confirmDelete(): void {
+    const c = this.deleting();
+    if (!c) return;
+    this.deleting.set(null);
+    this.service.remove(c.id).subscribe({ next: () => this.toast.success('Categoria removida.') });
   }
 }

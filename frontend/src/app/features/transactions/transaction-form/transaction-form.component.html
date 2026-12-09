@@ -1,0 +1,232 @@
+@let m = model();
+@let err = errors();
+@let income = m.kind === 'income';
+
+<div class="modal-backdrop" (click)="closed.emit()">
+  <form
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="isEdit() ? 'Editar lançamento' : 'Novo lançamento'"
+    (click)="$event.stopPropagation()"
+    (keydown.escape)="closed.emit()"
+    (ngSubmit)="submit()"
+  >
+    <div class="modal__header">
+      <h2 class="modal__title">{{ isEdit() ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Fechar">
+        <svg lucideIcon="x" size="20"></svg>
+      </button>
+    </div>
+
+    <div class="tx-form">
+      @if (!isEdit()) {
+        <div class="segmented tx-form__kind" role="tablist" aria-label="Tipo">
+          <button type="button" class="segmented__option" [class.segmented__option--active]="!income" (click)="setKind('expense')">Despesa</button>
+          <button type="button" class="segmented__option" [class.segmented__option--active]="income" (click)="setKind('income')">Receita</button>
+        </div>
+      } @else {
+        <span class="badge" [class.amount--income]="income" [class.amount--expense]="!income">{{ income ? 'Receita' : 'Despesa' }}</span>
+      }
+
+      <div class="field tx-form__full">
+        <label class="field__label" for="tx-description">Descrição</label>
+        <input
+          id="tx-description"
+          class="input"
+          [class.input--invalid]="err['description']"
+          name="description"
+          [ngModel]="m.description"
+          (ngModelChange)="patch({ description: $event })"
+          [placeholder]="income ? 'Ex.: Salário' : 'Ex.: Mercado'"
+          maxlength="255"
+          autocomplete="off"
+        />
+        @if (err['description']) { <span class="field__error">{{ err['description'] }}</span> }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="tx-amount">{{ mode() === 'installments' && !isEdit() ? 'Valor total' : 'Valor' }}</label>
+        <input
+          id="tx-amount"
+          class="input"
+          [class.input--invalid]="err['amount']"
+          name="amount"
+          appBrlInput
+          inputmode="decimal"
+          placeholder="R$ 0,00"
+          [ngModel]="m.amount"
+          (ngModelChange)="patch({ amount: $event })"
+        />
+        @if (err['amount']) { <span class="field__error">{{ err['amount'] }}</span> }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="tx-date">{{ mode() === 'single' || isEdit() ? 'Data' : 'Primeira data' }}</label>
+        <input
+          id="tx-date"
+          class="input"
+          [class.input--invalid]="err['date']"
+          type="date"
+          name="date"
+          [ngModel]="m.date"
+          (ngModelChange)="patch({ date: $event })"
+        />
+        @if (err['date']) { <span class="field__error">{{ err['date'] }}</span> }
+      </div>
+
+      <div class="field">
+        <app-category-select inputId="tx-category" [kind]="m.kind" [value]="m.category_id" (valueChange)="patch({ category_id: $event })" />
+        @if (err['category_id']) { <span class="field__error">{{ err['category_id'] }}</span> }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="tx-account">Conta</label>
+        <select id="tx-account" class="input" name="account_id" [ngModel]="m.account_id" (ngModelChange)="patch({ account_id: $event })">
+          <option [ngValue]="null">Sem conta</option>
+          @for (account of accounts(); track account.id) {
+            <option [ngValue]="account.id">{{ account.name }}</option>
+          }
+        </select>
+        @if (err['account_id']) { <span class="field__error">{{ err['account_id'] }}</span> }
+        @if (invoiceHint(); as hint) { <span class="field__hint">Entra na {{ hint }}.</span> }
+        @else if (m.account_id === null) { <span class="field__hint">Sem conta, o lançamento não entra no saldo de nenhuma conta.</span> }
+      </div>
+
+      <div class="field tx-form__full">
+        <span class="field__label">Tipo de gasto</span>
+        <div class="segmented" role="tablist" aria-label="Tipo de gasto">
+          <button type="button" class="segmented__option" [class.segmented__option--active]="mode() === 'single'" (click)="mode.set('single')">Único</button>
+          <button type="button" class="segmented__option" [class.segmented__option--active]="mode() === 'installments'" [disabled]="modeDisabled('installments')"
+                  [title]="modeDisabled('installments') ? 'Transforme em gasto único antes' : ''" (click)="mode.set('installments')">
+            <svg lucideIcon="layers" size="14"></svg> Parcelado
+          </button>
+          <button type="button" class="segmented__option" [class.segmented__option--active]="mode() === 'repeat'" [disabled]="modeDisabled('repeat')"
+                  [title]="modeDisabled('repeat') ? 'Transforme em gasto único antes' : ''" (click)="mode.set('repeat')">
+            <svg lucideIcon="repeat" size="14"></svg> Recorrente
+          </button>
+        </div>
+        @if (isEdit() && originalMode() !== 'single' && !typeChanged()) {
+          <span class="field__hint">Para trocar entre parcelado e recorrente, transforme em gasto único antes.</span>
+        }
+      </div>
+
+      @if (!isEdit()) {
+        @if (mode() === 'installments') {
+          <div class="field">
+            <label class="field__label" for="tx-installments">Parcelas</label>
+            <input
+              id="tx-installments"
+              class="input"
+              [class.input--invalid]="err['installments']"
+              type="number"
+              min="2"
+              max="120"
+              name="installments"
+              [ngModel]="m.installments"
+              (ngModelChange)="patch({ installments: +$event })"
+            />
+            @if (err['installments']) { <span class="field__error">{{ err['installments'] }}</span> }
+          </div>
+          <p class="field__hint tx-form__preview">@let split = installmentSplit();
+            @if (split.first === split.rest) {
+              {{ m.installments }}x de {{ split.rest | brlCurrency }}, uma por mês.
+            } @else {
+              1ª de {{ split.first | brlCurrency }} + {{ m.installments - 1 }}x de {{ split.rest | brlCurrency }}, uma por mês.
+            }</p>
+        }
+
+      }
+
+      @if (isEdit() && typeChanged() && mode() === 'installments') {
+        <div class="field">
+          <label class="field__label" for="tx-installments">Total de parcelas</label>
+          <input id="tx-installments" class="input" [class.input--invalid]="err['installments']" type="number" min="2" max="120" name="installments"
+                 [ngModel]="m.installments" (ngModelChange)="patch({ installments: +$event })" />
+          @if (err['installments']) { <span class="field__error">{{ err['installments'] }}</span> }
+        </div>
+        <div class="field">
+          <label class="field__label" for="tx-current">Esta é a parcela nº</label>
+          <input id="tx-current" class="input" [class.input--invalid]="err['current']" type="number" min="1" [max]="m.installments" name="current"
+                 [ngModel]="m.currentInstallment" (ngModelChange)="patch({ currentInstallment: +$event })" />
+          @if (err['current']) { <span class="field__error">{{ err['current'] }}</span> }
+        </div>
+        <div class="field tx-form__full">
+          <span class="field__label">O valor de {{ m.amount | brlCurrency }} é</span>
+          <div class="segmented" role="tablist" aria-label="O valor é">
+            <button type="button" class="segmented__option" [class.segmented__option--active]="m.amountIs === 'installment'" (click)="patch({ amountIs: 'installment' })">De cada parcela</button>
+            <button type="button" class="segmented__option" [class.segmented__option--active]="m.amountIs === 'total'" (click)="patch({ amountIs: 'total' })">Total da compra</button>
+          </div>
+        </div>
+        <p class="field__hint tx-form__full tx-form__preview">{{ conversionPreview() }}</p>
+      }
+
+      @if (mode() === 'repeat' && (!isEdit() || typeChanged())) {
+        <div class="field">
+            <label class="field__label" for="tx-frequency">Frequência</label>
+            <select id="tx-frequency" class="input" name="frequency" [ngModel]="m.frequency" (ngModelChange)="patch({ frequency: $event })">
+              @for (f of frequencies; track f) {
+                <option [ngValue]="f">{{ frequencyLabels[f] }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="tx-end">Até (opcional)</label>
+            <input id="tx-end" class="input" type="date" name="end_date" [min]="m.date" [ngModel]="m.end_date" (ngModelChange)="patch({ end_date: $event })" />
+            @if (err['repeat.end_date'] || err['end_date']) { <span class="field__error">{{ err['repeat.end_date'] || err['end_date'] }}</span> }
+          </div>
+          <p class="field__hint tx-form__full">Os lançamentos são gerados automaticamente a cada período. Sem data final, repete até você encerrar.</p>
+      }
+
+      @if (isEdit() && typeChanged() && mode() === 'single') {
+        <p class="field__hint tx-form__full tx-form__preview">
+          @if (originalMode() === 'installments') {
+            As parcelas viram um único lançamento com o valor total, na data da 1ª parcela. Só é possível se nenhuma parcela foi paga; se já pagou alguma, use "Quitar" em Parcelamentos.
+          } @else {
+            A recorrência termina neste lançamento: os próximos que ainda não foram pagos são removidos, e os já pagos ficam no histórico.
+          }
+        </p>
+      }
+
+      <div class="field tx-form__full">
+        <label class="field__label" for="tx-notes">Observações</label>
+        <textarea id="tx-notes" class="input" rows="2" name="notes" maxlength="1000" [ngModel]="m.notes" (ngModelChange)="patch({ notes: $event })"></textarea>
+      </div>
+
+      <app-switch class="tx-form__full" [checked]="m.paid" (checkedChange)="patch({ paid: $event })">{{ income ? 'Já recebido' : 'Já pago' }}</app-switch>
+
+      @if (!income) {
+        <div class="tx-form__full tx-form__third">
+          <app-switch [checked]="m.third_party" (checkedChange)="patch({ third_party: $event })">Gasto de terceiro</app-switch>
+          <span class="field__hint">Compra feita para outra pessoa: entra no saldo da conta e na fatura, mas não conta nos seus gastos, metas e relatórios.</span>
+          @if (m.third_party) {
+            <div class="tx-form__third-fields">
+              <div class="field">
+                <label class="field__label" for="tx-third-name">Para quem?</label>
+                <input id="tx-third-name" class="input" name="third_party_name" maxlength="80" placeholder="Ex.: Mãe, Ana" autocomplete="off"
+                       [ngModel]="m.third_party_name" (ngModelChange)="patch({ third_party_name: $event })" />
+                @if (err['third_party_name']) { <span class="field__error">{{ err['third_party_name'] }}</span> }
+              </div>
+              <app-switch [checked]="m.reimbursed" (checkedChange)="patch({ reimbursed: $event })">Já me devolveu</app-switch>
+            </div>
+          }
+        </div>
+      }
+
+      @if (isGrouped() && !typeChanged()) {
+        <fieldset class="tx-form__full tx-form__scope">
+          <legend class="field__label">Aplicar alterações em</legend>
+          <label class="checkbox"><input type="radio" name="scope" [checked]="scope() === 'this'" (change)="scope.set('this')" /> Só este</label>
+          <label class="checkbox"><input type="radio" name="scope" [checked]="scope() === 'future'" (change)="scope.set('future')" /> Este e os próximos</label>
+          <label class="checkbox"><input type="radio" name="scope" [checked]="scope() === 'all'" (change)="scope.set('all')" /> Todos</label>
+          <span class="field__hint">Data e "pago" mudam só neste lançamento.</span>
+        </fieldset>
+      }
+    </div>
+
+    <div class="modal__footer">
+      <button type="button" class="btn btn--secondary" (click)="closed.emit()">Cancelar</button>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Salvar' }}</button>
+    </div>
+  </form>
+</div>

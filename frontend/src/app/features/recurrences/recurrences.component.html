@@ -1,0 +1,103 @@
+@let totals = monthlyTotal();
+
+<div class="page page--narrow">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Recorrentes</h1>
+      <p class="page__subtitle">Contas fixas e receitas que se repetem. Para criar, use “Fixo” ao adicionar um lançamento.</p>
+    </div>
+  </header>
+
+  <section class="rec-summary card">
+    <div><span class="rec-summary__label">Despesas fixas / mês</span><strong class="amount--expense">{{ totals.expense | brlCurrency }}</strong></div>
+    <div><span class="rec-summary__label">Receitas fixas / mês</span><strong class="amount--income">{{ totals.income | brlCurrency }}</strong></div>
+  </section>
+
+  <app-switch class="rec-filter" [checked]="activeOnly()" (checkedChange)="activeOnly.set($event)">Só as ativas</app-switch>
+
+  @if (loading() && items().length === 0) {
+    <p class="empty-state">Carregando…</p>
+  } @else {
+    <ul class="card rec-list">
+      @for (r of items(); track r.id) {
+        <li class="rec-item" [class.rec-item--ended]="isEnded(r)">
+          <span class="rec-item__icon" [style.background]="r.category?.color ?? '#94a3b8'">
+            <svg [lucideIcon]="r.category?.icon ?? 'repeat'" size="16"></svg>
+          </span>
+          <span class="rec-item__body">
+            <span class="rec-item__title">{{ r.description }}</span>
+            <span class="rec-item__meta">
+              {{ frequencyLabels[r.frequency] }} · desde {{ formatDate(r.start_date) }}
+              @if (r.end_date) { · {{ isEnded(r) ? 'encerrada em' : 'até' }} {{ formatDate(r.end_date) }} }
+              @if (r.account) { · {{ r.account.name }} }
+            </span>
+          </span>
+          <strong [class.amount--income]="r.kind === 'income'" [class.amount--expense]="r.kind === 'expense'">{{ r.amount | brlCurrency }}</strong>
+          <button type="button" class="icon-btn" (click)="startEdit(r)" aria-label="Editar recorrência"><svg lucideIcon="pencil" size="16"></svg></button>
+          @if (!isEnded(r)) {
+            <button type="button" class="btn btn--ghost btn--sm" (click)="end(r)">Encerrar</button>
+          }
+          <button type="button" class="icon-btn icon-btn--danger" (click)="deleting.set(r)" aria-label="Excluir recorrência"><svg lucideIcon="trash-2" size="16"></svg></button>
+        </li>
+      } @empty {
+        <li class="empty-state">Nenhuma recorrência{{ activeOnly() ? ' ativa' : '' }}.</li>
+      }
+    </ul>
+  }
+</div>
+
+@if (editing(); as r) {
+  @if (draft(); as d) {
+    <div class="modal-backdrop" (click)="editing.set(null)">
+      <form class="modal" role="dialog" aria-modal="true" aria-label="Editar recorrência" (click)="$event.stopPropagation()" (ngSubmit)="save()">
+        <div class="modal__header">
+          <h2 class="modal__title">Editar recorrência</h2>
+          <button type="button" class="icon-btn" (click)="editing.set(null)" aria-label="Fechar"><svg lucideIcon="x" size="20"></svg></button>
+        </div>
+        <div class="rec-form">
+          <div class="field rec-form__full">
+            <label class="field__label" for="rec-desc">Descrição</label>
+            <input id="rec-desc" class="input" name="description" [ngModel]="d.description" (ngModelChange)="patchDraft({ description: $event })" />
+            @if (errors()['description']) { <span class="field__error">{{ errors()['description'] }}</span> }
+          </div>
+          <div class="field">
+            <label class="field__label" for="rec-amount">Valor</label>
+            <input id="rec-amount" class="input" name="amount" appBrlInput inputmode="decimal" [ngModel]="d.amount" (ngModelChange)="patchDraft({ amount: $event })" />
+            @if (errors()['amount']) { <span class="field__error">{{ errors()['amount'] }}</span> }
+          </div>
+          <div class="field">
+            <label class="field__label" for="rec-end">Termina em (opcional)</label>
+            <input id="rec-end" class="input" type="date" name="end_date" [min]="r.start_date" [ngModel]="d.end_date" (ngModelChange)="patchDraft({ end_date: $event })" />
+            @if (errors()['end_date']) { <span class="field__error">{{ errors()['end_date'] }}</span> }
+          </div>
+          <div class="field">
+            <app-category-select inputId="rec-category" [kind]="r.kind" [value]="d.category_id" (valueChange)="patchDraft({ category_id: $event })" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="rec-account">Conta</label>
+            <select id="rec-account" class="input" name="account_id" [ngModel]="d.account_id" (ngModelChange)="patchDraft({ account_id: $event })">
+              <option [ngValue]="null">Sem conta</option>
+              @for (a of accounts.active(); track a.id) { <option [ngValue]="a.id">{{ a.name }}</option> }
+            </select>
+          </div>
+          <p class="field__hint rec-form__full">As mudanças valem para os próximos lançamentos ainda não pagos. O histórico não muda.</p>
+        </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--secondary" (click)="editing.set(null)">Cancelar</button>
+          <button type="submit" class="btn btn--primary" [disabled]="saving()">Salvar</button>
+        </div>
+      </form>
+    </div>
+  }
+}
+
+@if (deleting(); as r) {
+  <app-scope-dialog
+    title="Excluir recorrência"
+    [message]="'Excluir “' + r.description + '”? Os lançamentos futuros em aberto serão removidos; o histórico fica.'"
+    confirmLabel="Excluir"
+    [danger]="true"
+    (confirm)="confirmDelete()"
+    (cancel)="deleting.set(null)"
+  />
+}

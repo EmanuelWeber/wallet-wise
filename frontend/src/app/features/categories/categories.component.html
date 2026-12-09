@@ -1,88 +1,96 @@
-@let typesList = types();
-@let currentEditingId = editingId();
-@let error = errorMessage();
+@let d = draft();
 
-<div class="categories-page">
-  <header class="categories-page__header">
-    <h1 class="categories-page__title">Categorias</h1>
-    <p class="categories-page__subtitle">Cadastre e edite categorias para classificar seus custos</p>
+<ng-template #editor>
+  @if (d) {
+    <form class="cat-editor" (submit)="$event.preventDefault(); save()">
+      <div class="cat-editor__top">
+        <span class="cat-dot cat-dot--lg" [style.background]="d.color"><svg [lucideIcon]="d.icon" size="20"></svg></span>
+        <input
+          class="input"
+          [class.input--invalid]="error()"
+          [value]="d.name"
+          (input)="patchDraft({ name: $any($event.target).value })"
+          placeholder="Nome da categoria"
+          aria-label="Nome da categoria"
+          maxlength="60"
+          autofocus
+        />
+      </div>
+      @if (error()) { <span class="field__error">{{ error() }}</span> }
+
+      <div class="cat-editor__icons" role="radiogroup" aria-label="Ícone">
+        @for (icon of icons; track icon) {
+          <button type="button" class="cat-editor__icon" [class.cat-editor__icon--active]="d.icon === icon" (click)="patchDraft({ icon })" [attr.aria-label]="icon" [attr.aria-pressed]="d.icon === icon">
+            <svg [lucideIcon]="icon" size="18"></svg>
+          </button>
+        }
+      </div>
+
+      <div class="cat-editor__colors" role="radiogroup" aria-label="Cor">
+        @for (color of colors; track color) {
+          <button type="button" class="cat-editor__color" [class.cat-editor__color--active]="d.color === color" [style.background]="color" (click)="patchDraft({ color })" [attr.aria-label]="'Cor ' + color" [attr.aria-pressed]="d.color === color"></button>
+        }
+      </div>
+
+      <div class="cat-editor__actions">
+        <button type="button" class="btn btn--secondary btn--sm" (click)="draft.set(undefined)">Cancelar</button>
+        <button type="submit" class="btn btn--primary btn--sm" [disabled]="saving()">Salvar</button>
+      </div>
+    </form>
+  }
+</ng-template>
+
+<div class="page page--narrow">
+  <header class="page__header">
+    <div>
+      <h1 class="page__title">Categorias</h1>
+      <p class="page__subtitle">Organize seus lançamentos. As categorias padrão não podem ser alteradas.</p>
+    </div>
   </header>
 
-  <section class="categories-form" aria-labelledby="add-category-title">
-    <h2 id="add-category-title" class="categories-form__title">Nova categoria</h2>
-    <form (ngSubmit)="addCategory()" class="categories-form__form">
-      <input
-        type="text"
-        class="categories-form__input"
-        [ngModel]="newNome()"
-        (ngModelChange)="newNome.set($event)"
-        name="newNome"
-        placeholder="Ex: Alimentação"
-      />
-      <button type="submit" class="categories-form__submit">Adicionar</button>
-    </form>
-  </section>
+  <div class="cat-toolbar">
+    <div class="segmented" role="tablist">
+      <button type="button" class="segmented__option" [class.segmented__option--active]="kind() === 'expense'" (click)="setKind('expense')">Despesas</button>
+      <button type="button" class="segmented__option" [class.segmented__option--active]="kind() === 'income'" (click)="setKind('income')">Receitas</button>
+    </div>
+    @if (d?.id !== null) {
+      <button type="button" class="btn btn--primary" (click)="startNew()"><svg lucideIcon="plus" size="18"></svg> Nova categoria</button>
+    }
+  </div>
 
-  @if (error) {
-    <div class="categories-page__error" role="alert">{{ error }}</div>
+  @if (d && d.id === null) {
+    <div class="card cat-new"><ng-container [ngTemplateOutlet]="editor" /></div>
   }
 
-  <section class="categories-list" aria-labelledby="list-title">
-    <h2 id="list-title" class="categories-list__title">Categorias cadastradas</h2>
-    @if (typesList.length === 0) {
-      <p class="categories-list__empty">Nenhuma categoria cadastrada.</p>
-    } @else {
-      <ul class="categories-list__ul">
-        @for (type of typesList; track type.id) {
-          <li class="categories-list__li">
-            @if (currentEditingId === type.id) {
-              <div class="categories-list__edit">
-                <input
-                  type="text"
-                  class="categories-list__edit-input"
-                  [ngModel]="editingNome()"
-                  (ngModelChange)="editingNome.set($event)"
-                  (keydown.enter)="saveEdit()"
-                  (keydown.escape)="cancelEdit()"
-                />
-                <button type="button" class="categories-list__btn categories-list__btn--save" (click)="saveEdit()">
-                  Salvar
-                </button>
-                <button type="button" class="categories-list__btn categories-list__btn--cancel" (click)="cancelEdit()">
-                  Cancelar
-                </button>
-              </div>
-            } @else {
-              <div class="categories-list__row">
-                <svg [lucideIcon]="getIconSlug(type)" size="20" class="categories-list__icon"></svg>
-                <span class="categories-list__name">{{ type.nome }}</span>
-                @if (!type.is_system) {
-                  <div class="categories-list__actions">
-                    <button
-                      type="button"
-                      class="categories-list__action"
-                      (click)="startEdit(type)"
-                      aria-label="Editar categoria"
-                    >
-                      <svg lucideIcon="pencil" size="18"></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="categories-list__action categories-list__action--danger"
-                      (click)="removeCategory(type)"
-                      aria-label="Remover categoria"
-                    >
-                      <svg lucideIcon="trash-2" size="18"></svg>
-                    </button>
-                  </div>
-                } @else {
-                  <span class="categories-list__badge">Padrão</span>
-                }
-              </div>
-            }
-          </li>
+  <ul class="card cat-list">
+    @for (c of list(); track c.id) {
+      <li class="cat-item">
+        @if (d && d.id === c.id) {
+          <ng-container [ngTemplateOutlet]="editor" />
+        } @else {
+          <span class="cat-dot" [style.background]="c.color ?? '#94a3b8'"><svg [lucideIcon]="c.icon ?? 'tag'" size="16"></svg></span>
+          <span class="cat-item__name">{{ c.name }}</span>
+          @if (c.is_system) {
+            <span class="badge">Padrão</span>
+          } @else {
+            <button type="button" class="icon-btn" (click)="startEdit(c)" aria-label="Editar categoria"><svg lucideIcon="pencil" size="16"></svg></button>
+            <button type="button" class="icon-btn icon-btn--danger" (click)="deleting.set(c)" aria-label="Remover categoria"><svg lucideIcon="trash-2" size="16"></svg></button>
+          }
         }
-      </ul>
+      </li>
+    } @empty {
+      <li class="empty-state">Nenhuma categoria.</li>
     }
-  </section>
+  </ul>
 </div>
+
+@if (deleting(); as c) {
+  <app-scope-dialog
+    title="Remover categoria"
+    [message]="'Remover “' + c.name + '”? Os lançamentos dela ficarão sem categoria.'"
+    confirmLabel="Remover"
+    [danger]="true"
+    (confirm)="confirmDelete()"
+    (cancel)="deleting.set(null)"
+  />
+}

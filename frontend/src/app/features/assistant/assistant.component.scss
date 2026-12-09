@@ -1,0 +1,112 @@
+.page--narrow { max-width: 760px; }
+
+.ast-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ast-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6a4ce2, #257de0);
+  color: #fff;
+}
+
+/* Resumo do mês */
+.ast-hero {
+  background: linear-gradient(135deg, var(--c-wise-soft), var(--c-surface));
+  border-color: var(--c-wise-border);
+
+  &__greeting {
+    font-size: 0.85rem;
+    color: var(--c-text-muted);
+  }
+
+  &__headline {
+    margin-top: 0.25rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+}
+
+.ast-section {
+  margin-top: 1.5rem;
+}
+
+.ast-insights {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ast-insight {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid;
+
+  strong { font-size: 0.92rem; }
+  p { font-size: 0.875rem; color: var(--c-text-muted); margin-top: 0.15rem; line-height: 1.45; }
+
+  &__icon { flex: none; margin-top: 0.1rem; }
+
+  &__action {
+    display: inline-block;
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--c-primary);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+
+  &--alert { background: var(--c-danger-soft); border-left-color: #dc2626; .ast-insight__icon { color: var(--c-danger-text); } }
+  &--warning { background: var(--c-warning-soft); border-left-color: #d97706; .ast-insight__icon { color: var(--c-warning-text); } }
+  &--info { background: var(--c-info-soft); border-left-color: #2563eb; .ast-insight__icon { color: var(--c-info-text); } }
+  &--good { background: var(--c-success-soft); border-left-color: #16a34a; .ast-insight__icon { color: var(--c-success-text); } }
+}
+
+/* Cartões de dica */
+.ast-tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.75rem;
+}
+
+.ast-tip {
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+
+    svg { color: var(--chart-balance); }
+  }
+
+  p {
+    margin-top: 0.4rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--c-text-muted);
+    white-space: pre-line;
+  }
+}
+
+.ast-note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
